@@ -14,9 +14,9 @@ if (-not $Publish) {
     exit 0
 }
 New-Item -ItemType Directory -Force -Path (Join-Path $root 'dist') | Out-Null
-Copy-Item (Join-Path $root 'app\build\outputs\apk\release\app-release.apk') (Join-Path $root 'dist\OneTicket-v1.2.0.apk') -Force
-Copy-Item (Join-Path $root 'app\build\outputs\apk\debug\app-debug.apk') (Join-Path $root 'dist\OneTicket-v1.2.0-debug.apk') -Force
+Copy-Item (Join-Path $root 'app\build\outputs\apk\release\app-release.apk') (Join-Path $root 'dist\OneTicket-v1.3.0.apk') -Force
+Copy-Item (Join-Path $root 'app\build\outputs\apk\debug\app-debug.apk') (Join-Path $root 'dist\OneTicket-v1.3.0-debug.apk') -Force
 Copy-Item (Join-Path $root 'mockdamai\build\outputs\apk\debug\mockdamai-debug.apk') (Join-Path $root 'dist\mockdamai-test-fixture.apk') -Force
-$hashes = Get-FileHash (Join-Path $root 'dist\OneTicket-v1.2.0.apk'), (Join-Path $root 'dist\OneTicket-v1.2.0-debug.apk'), (Join-Path $root 'dist\mockdamai-test-fixture.apk') -Algorithm SHA256
+$hashes = Get-FileHash (Join-Path $root 'dist\OneTicket-v1.3.0.apk'), (Join-Path $root 'dist\OneTicket-v1.3.0-debug.apk'), (Join-Path $root 'dist\mockdamai-test-fixture.apk') -Algorithm SHA256
 $hashes | ForEach-Object { $_.Hash + '  ' + [System.IO.Path]::GetFileName($_.Path) } | Set-Content -LiteralPath (Join-Path $root 'dist\SHA256SUMS.txt') -Encoding ASCII
-Write-Output 'Published dist/OneTicket-v1.2.0.apk (sideload-signed), debug APK, mock fixture and SHA256SUMS.txt.'
+Write-Output 'Published dist/OneTicket-v1.3.0.apk (sideload-signed), debug APK, mock fixture and SHA256SUMS.txt.'

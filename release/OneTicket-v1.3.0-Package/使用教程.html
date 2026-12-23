@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OneTicket v1.3.0 使用教程</title>
+<style>body{font:16px/1.8 -apple-system,"Microsoft YaHei",sans-serif;color:#1f2933;background:#f3f7f6;margin:0;padding:24px}main{max-width:820px;margin:auto;background:#fff;padding:28px 34px;border-radius:16px;box-shadow:0 4px 24px #0b3b3520}h1{font-size:28px;margin:0 0 4px}h2{font-size:20px;margin-top:28px;border-left:5px solid #0f766e;padding-left:10px}li{margin:5px 0}code{background:#eef7f5;padding:2px 6px;border-radius:5px}.note{background:#fff7e6;border:1px solid #f5c26b;padding:12px 16px;border-radius:10px}.ok{color:#0f766e;font-weight:700}</style></head><body><main>
+<h1>OneTicket 抢票助手 v1.3.0 使用教程</h1>
+<p>带 Shizuku 输入能力的安卓抢票工具 · 最简上手指南</p>
+<h2>一、包里有什么</h2><ul>
+<li><b>OneTicket-v1.3.0.apk</b> — 抢票助手</li>
+<li><b>Shizuku-v13.6.0.apk</b> — 输入权限工具（必须先安装，工具才能点真实大麦按钮）</li>
+<li><b>启动Shizuku-Windows.cmd</b> — 电脑用 USB 启动 Shizuku（最简，推荐）</li>
+<li><b>platform-tools\</b> — adb 工具，供上面的脚本使用</li>
+</ul>
+<h2>二、第一次安装（按顺序做）</h2><ol>
+<li>手机允许“安装未知来源应用”，先安装 <b>Shizuku-v13.6.0.apk</b>，再安装 <b>OneTicket-v1.3.0.apk</b>。</li>
+<li><b>启动 Shizuku：</b><br>有 Windows 电脑：手机打开“开发者选项 → USB调试”，数据线连接电脑，双击 <code>启动Shizuku-Windows.cmd</code>；手机上弹出“允许 USB 调试”点允许。完成后打开 Shizuku App，顶部显示“Shizuku 正在运行（版本 13.5, adb）”即成功。<br>没有电脑：打开 Shizuku App →“通过无线调试启动”→ 按分步骤指南配对并启动（Android 11+）。</li>
+<li>打开 OneTicket，弹窗询问是否允许使用 Shizuku，点 <b>始终允许</b>。</li>
+<li>打开 OneTicket 底部“工具”页：<br>① 通知权限：开启；② 无障碍设置：开启“OneTicket 大麦自动选票”；③ 电池优化：允许忽略；④ 闹钟权限：允许；⑤ 点“开始自检”，显示 <span class="ok">21 项通过</span> 即正常。</li>
+</ol>
+<h2>三、抢一张票（立即开抢）</h2><ol>
+<li>手机安装并登录真实大麦 App，打开要买的演出详情页。</li>
+<li>打开 OneTicket →“配置”：<ul><li>购买渠道：<b>大麦 App</b></li><li>观演人姓名：填确认购买页显示的<b>完整姓名</b>，多位用逗号分隔（不要只填带星号的打码名字）</li><li>票档序号：从 0 开始数，0 是第一个票档</li><li>自动提交订单：建议先关闭练习（会停在提交前），确认流程无误后再开启</li><li>点“保存配置”</li></ul></li>
+<li>回到“开抢”页，点 <b>一键开始</b>。</li>
+<li>若提示“请手动切回大麦的演出详情页”，请切回大麦。工具会自动走：<br><b>详情页 → 立即购票 → 选场次 → 选票档 → 确认 → 确认购买页 → 自动勾选观演人</b>。<br>自动提交关闭：停在提交前，由你确认后手动点“立即提交”；<br>自动提交开启：工具只点一次“立即提交”，<b>不会自动付款</b>，请尽快到大麦订单页核对并支付。</li>
+</ol>
+<h2>四、定时抢票</h2><ol>
+<li>“配置”里打开“定时开始（北京时间）”，填写开售时间（如 2026-01-01 20:00:00），保存。</li>
+<li>确认 Shizuku 正在运行、无障碍已开启、电池优化已忽略。</li>
+<li>打开大麦演出详情页；回 OneTicket 首页点“一键开始”；切回大麦详情页并保持屏幕常亮、不要锁屏。</li>
+<li>开售前 5 秒工具会尝试预热，到点自动执行。建议提前 5 分钟准备好大麦详情页。</li>
+</ol>
+<div class="note"><h2>五、重要说明（必看）</h2><ul>
+<li>大麦可能弹出“操作过于频繁”或动态图标计数滑块（如“出现完整的三个枕头后松开”）。当前版本<b>还不能自动通过这类动态题</b>，需要你手动完成；不要短时间连续重试，否则风控会升级。</li>
+<li>如果 OneTicket 显示<b>“提交后平台要求安全验证，订单结果未确认”</b>，请先到大麦“我的订单”核对，不要重复提交。</li>
+<li>工具不会自动付款；不伪造验证通过或订单结果。</li>
+<li>Shizuku 由 ADB 临时启动，<b>手机重启后会失效</b>，需重新双击 <code>启动Shizuku-Windows.cmd</code> 或用 Shizuku 无线调试方式启动。</li>
+<li>本包在 Android 13（API 33）BLD PDA 真机 + 大麦 9.0.41 上实测了到确认购买页/勾选观演人的流程；其他机型、其他版本需授权后使用，页面改版可能需要更新。</li>
+<li>仅用于自己的账号。</li>
+</ul></div>
+</main></body></html>

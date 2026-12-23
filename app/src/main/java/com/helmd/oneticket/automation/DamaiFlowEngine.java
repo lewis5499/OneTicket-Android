@@ -121,6 +121,7 @@ public final class DamaiFlowEngine {
     private long realTierTapAt = 0;
     private long realConfirmTapAt = 0;
     private long realOrderFirstSeenAt = 0;
+    private long realSubmitClickAt = 0;
 
     public DamaiFlowEngine(Config cfg, long startedAtMs) {
         this.cfg = cfg;
@@ -131,6 +132,13 @@ public final class DamaiFlowEngine {
 
     public Decision evaluate(List<UiNode> rawNodes, long now) {
         if (terminal != null) return terminal;
+        if (realSubmitClickAt > 0) {
+            if (now - realSubmitClickAt < 1800L) return Decision.wait("已点击提交，正在确认页面结果");
+            if (hasVerificationWebView(rawNodes == null ? new ArrayList<>() : rawNodes)) {
+                return finish(Decision.action("提交后平台要求安全验证，订单结果未确认；请完成验证后到大麦订单页核对"));
+            }
+            return finish(Decision.succeeded("已发起一次提交订单点击（仅一次）。请立即在大麦官方订单页核对订单状态并完成支付（工具不会自动付款）"));
+        }
         if (submitClickIssued) {
             return finish(Decision.succeeded("已发起一次提交订单点击（仅一次）。请立即在大麦官方订单页核对订单状态并完成支付（工具不会自动付款）"));
         }
@@ -241,6 +249,15 @@ public final class DamaiFlowEngine {
         for (UiNode n : nodes) {
             if (!n.visible) continue;
             if (n.idEndsWith("order_activity_title") && n.label().contains("确认购买")) return true;
+        }
+        return false;
+    }
+
+    private boolean hasVerificationWebView(List<UiNode> nodes) {
+        for (UiNode n : nodes) {
+            if (!n.visible) continue;
+            if (n.idEndsWith("WVUCWebView")) return true;
+            if (n.className != null && (n.className.contains("uc.webkit") || n.className.contains("UCWebView"))) return true;
         }
         return false;
     }
@@ -668,6 +685,7 @@ public final class DamaiFlowEngine {
         if (!submit.enabled) return Decision.wait("确认购买页的“立即提交”暂不可用");
         if (!canTap("real_submit", now, 2000L)) return Decision.wait(null);
         submitClickIssued = true;
+        realSubmitClickAt = now;
         return Decision.click(submit, "正在提交订单（仅点击一次）");
     }
 
