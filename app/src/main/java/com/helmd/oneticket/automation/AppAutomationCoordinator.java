@@ -3,6 +3,7 @@ package com.helmd.oneticket.automation;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -14,6 +15,7 @@ import com.helmd.oneticket.core.TaskControl;
 import com.helmd.oneticket.net.DamaiClient;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
@@ -31,6 +33,7 @@ public final class AppAutomationCoordinator {
     private static final long CLICK_FALLBACK_MS = 140L;
     private static final long ACTIVE_FALLBACK_MS = 45L;
     private static final long IDLE_PAGE_FALLBACK_MS = 220L;
+    private static final int MAX_SLIDER_ATTEMPTS = 3;
 
     public static final class Session {
         public final DamaiFlowEngine engine;
@@ -39,6 +42,8 @@ public final class AppAutomationCoordinator {
         public final CountDownLatch done = new CountDownLatch(1);
         public volatile Outcome outcome = null;
         public volatile boolean active = true;
+        int sliderAttempts = 0;
+        long sliderWaitUntil = 0;
 
         Session(DamaiFlowEngine engine, TaskControl control, ConfigSnapshot snapshot) {
             this.engine = engine;
@@ -86,7 +91,12 @@ public final class AppAutomationCoordinator {
                 main.postDelayed(this, 250L);
                 return;
             }
-            DamaiFlowEngine.Decision d = s.engine.evaluate(nodes, SystemClock.elapsedRealtime());
+            long now = SystemClock.elapsedRealtime();
+            if (handleSlider(s, svc, nodes, now)) {
+                if (session == s && s.active) scheduleTick(Math.max(40L, s.sliderWaitUntil - SystemClock.elapsedRealtime() + 8L));
+                return;
+            }
+            DamaiFlowEngine.Decision d = s.engine.evaluate(nodes, now);
             long nextDelay = handle(s, svc, d);
             if (nextDelay > 0 && session == s && s.active) {
                 main.removeCallbacks(this);
@@ -298,6 +308,99 @@ public final class AppAutomationCoordinator {
         lastProgressAt = now;
         s.control.progress(Outcome.RUNNING, message, 0, null);
         s.control.log("INFO", message);
+    }
+
+    // ------------------------------------------------------------------ verification slider
+
+    private static UiNode findSliderHandle(List<UiNode> nodes) {
+        UiNode fallback = null;
+        for (UiNode n : nodes) {
+            if (!n.visible || !n.hasBounds()) continue;
+            String id = n.shortId().toLowerCase(Locale.US);
+            if (!id.contains("nc_1_n1z")) continue;
+            if (n.clickable) return n;
+            if (fallback == null) fallback = n;
+        }
+        return fallback;
+    }
+
+    private static UiNode findSliderTrack(List<UiNode> nodes) {
+        UiNode fallback = null;
+        for (UiNode n : nodes) {
+            if (!n.visible || !n.hasBounds()) continue;
+            String label = n.label();
+            boolean control = label.contains("向右滑动验证") || label.contains("按住滑块") || label.contains("拖动滑块");
+            boolean prompt = label.contains("请拖动下方滑块完成验证") || label.contains("完成验证");
+            if (!control && !prompt) continue;
+            if (label.contains("向右滑动验证") && (n.right - n.left) >= 60) return n;
+            if (fallback == null) fallback = n;
+        }
+        return fallback;
+    }
+
+    /**
+     * Damai uses Alibaba's simple NoCaptcha full-width drag ("向右滑动验证"). The handle has
+     * resource id nc_1_n1z and the track label exposes the track bounds. Only this kind of
+     * one-direction drag is automated; image puzzles, SMS codes and face checks still go to the user.
+     */
+    private boolean handleSlider(Session s, DamaiAccessibilityService svc, List<UiNode> nodes, long now) {
+        if (s.sliderWaitUntil > now) return true;
+        UiNode handle = findSliderHandle(nodes);
+        UiNode track = findSliderTrack(nodes);
+        boolean hasPrompt = track != null;
+        if (handle == null && !hasPrompt) {
+            if (s.sliderAttempts > 0) s.sliderAttempts = 0; // previous challenge disappeared
+            return false;
+        }
+        // Avoid mistaking an unrelated nc_* node for a challenge: a handle alone is only accepted
+        // when a verification prompt/track is on the same page.
+        if (handle != null && !hasPrompt) return false;
+        if (handle == null && track != null && !track.label().contains("向右滑动验证")) return false;
+
+        if (s.sliderAttempts >= MAX_SLIDER_ATTEMPTS) {
+            s.control.log("WARN", "自动滑动 3 次仍未通过，请手动拖动滑块完成验证");
+            finishSession(s, Outcome.action("滑块自动验证没有通过，请手动拖动滑块完成验证后再继续", ""));
+            return true;
+        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) {
+            s.control.log("WARN", "当前 Android 版本不支持模拟滑动，请手动完成滑块验证");
+            finishSession(s, Outcome.action("当前系统无法自动拖动滑块，请手动完成验证", ""));
+            return true;
+        }
+        int screenW = svc.getResources().getDisplayMetrics().widthPixels;
+        float density = svc.getResources().getDisplayMetrics().density;
+        int startX, startY, endX;
+        if (handle != null) {
+            startX = handle.centerX();
+            startY = handle.centerY();
+        } else {
+            int tw = track.right - track.left;
+            startX = track.left + Math.max(18, Math.round(tw * 0.11f));
+            startY = track.centerY();
+        }
+        if (track != null && track.label().contains("向右滑动验证")) {
+            endX = track.right + Math.max(4, Math.round(6 * density));
+        } else {
+            endX = startX + Math.round(300f * density);
+        }
+        endX = Math.min(screenW - 4, endX);
+        if (endX - startX < 48 || startX <= 0 || startX >= screenW) {
+            s.control.log("WARN", "没有找到可用的滑块位置，请手动完成验证");
+            finishSession(s, Outcome.action("没有找到可用的滑块位置，请手动完成验证", ""));
+            return true;
+        }
+        s.sliderAttempts++;
+        int duration = 760 + s.sliderAttempts * 130;
+        boolean queued = svc.swipeGesture(startX, startY, endX, startY, duration);
+        s.sliderWaitUntil = now + (queued ? 1750L : 650L);
+        if (s.sliderAttempts == 1) {
+            String msg = queued ? "检测到滑块验证，正在自动完成" : "滑动手势没有发出，稍后重试";
+            s.control.log(queued ? "INFO" : "WARN", msg);
+            s.control.progress(Outcome.RUNNING, msg, 0, null);
+        } else if (!queued) {
+            s.control.log("WARN", "滑动手势没有发出，稍后重试");
+        }
+        return true;
     }
 
     /** Opens Damai's existing task if present (resumes the current page) or launches it. */

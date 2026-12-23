@@ -70,7 +70,7 @@ public final class DamaiFlowEngine {
     }
 
     private static final Set<String> ENTRY_LABELS = new HashSet<>(Arrays.asList(
-            "立即购买", "立即预订", "立即抢购", "选择票档", "选座购买", "购买"));
+            "立即购买", "立即预订", "立即抢购", "立即购票", "选择票档", "选座购买", "购买"));
     private static final Set<String> BLOCKED_DETAIL_WORDS = new HashSet<>(Arrays.asList(
             "预约", "缺货", "登记", "开抢提醒", "即将开抢", "已结束", "售罄", "暂不可售", "停售", "已下架", "已取消"));
     private static final Set<String> CONFIRM_LABELS = new HashSet<>(Arrays.asList(
@@ -299,15 +299,27 @@ public final class DamaiFlowEngine {
     }
 
     private UiNode findEntryClickable(List<UiNode> nodes, String status) {
-        // Prefer the clickable entry container itself: ACTION_CLICK is faster and more reliable
-        // than synthesizing a touch on its label TextView.
+        // Real Damai exposes the CTA text as a child whose coordinate tap works even when
+        // ACTION_CLICK on the outer container does nothing; prefer the exact CTA label first.
+        UiNode textCta = null;
+        UiNode labelCta = null;
+        for (UiNode n : nodes) {
+            if (!n.visible || !n.hasBounds()) continue;
+            if (ENTRY_LABELS.contains(n.label())) {
+                boolean textLike = n.idEndsWith("tv_left_main_text")
+                        || (n.className != null && n.className.contains("TextView"));
+                if (textLike) {
+                    if (n.clickable) return n;
+                    if (textCta == null) textCta = n;
+                } else if (n.clickable && !n.idEndsWith("trade_project_detail_purchase_status_bar_container_fl")) {
+                    if (labelCta == null) labelCta = n;
+                }
+            }
+        }
+        if (textCta != null) return textCta;
+        if (labelCta != null) return labelCta;
         UiNode entry = findEntryContainer(nodes);
         if (entry != null && entry.clickable && !entry.label().contains("预约")) return entry;
-        // Fall back to the exact text button because its bounds are the real tap target.
-        for (UiNode n : nodes) {
-            if (!n.visible) continue;
-            if (ENTRY_LABELS.contains(n.label())) return n;
-        }
         if (entry != null && !entry.label().contains("预约")) return entry;
         return null;
     }

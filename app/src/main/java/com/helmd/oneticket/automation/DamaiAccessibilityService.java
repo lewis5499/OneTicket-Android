@@ -2,9 +2,16 @@ package com.helmd.oneticket.automation;
 
 import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.GestureDescription;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.ApplicationInfo;
 import android.graphics.Path;
 import android.graphics.Rect;
 import android.os.Build;
+import android.os.SystemClock;
+import android.util.Log;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 
@@ -17,17 +24,82 @@ import java.util.List;
  */
 public class DamaiAccessibilityService extends AccessibilityService {
     private static final String TARGET_PACKAGE = "cn.damai";
+    /** Last time any real Damai UI event was observed; used to avoid relaunching its splash (which resets to home). */
+    private static volatile long lastDamaiEventAt = -1L;
+    private static volatile String lastDamaiClassName = "";
+    private BroadcastReceiver debugReceiver;
+
+    public static boolean isRecentlyActive(long maxAgeMs) {
+        long t = lastDamaiEventAt;
+        return t >= 0 && SystemClock.elapsedRealtime() - t <= maxAgeMs;
+    }
+
+    public static String lastClassName() {
+        return lastDamaiClassName;
+    }
+
+    public static void clearRecentActivity() {
+        lastDamaiEventAt = -1L;
+        lastDamaiClassName = "";
+    }
 
     @Override
     protected void onServiceConnected() {
         super.onServiceConnected();
+        registerDebugReceiver();
         AppAutomationCoordinator.get().attachService(this);
+    }
+
+    /** Debug builds only: adb broadcasts for inspecting real Damai trees and testing gesture coordinates. */
+    private void registerDebugReceiver() {
+        try {
+            if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) == 0) return;
+            if (debugReceiver != null) unregisterReceiver(debugReceiver);
+            debugReceiver = new BroadcastReceiver() {
+                @Override public void onReceive(Context context, Intent intent) {
+                    String action = intent == null ? "" : intent.getAction();
+                    if ("com.helmd.oneticket.DEBUG_DUMP".equals(action)) {
+                        dumpNodesToLog();
+                    } else if ("com.helmd.oneticket.DEBUG_TAP".equals(action)) {
+                        int x = intent.getIntExtra("x", -1), y = intent.getIntExtra("y", -1);
+                        Path p = new Path(); p.moveTo(x, y);
+                        GestureDescription.StrokeDescription s = new GestureDescription.StrokeDescription(p, 0, 30);
+                        boolean ok = x >= 0 && y >= 0 && dispatchGesture(new GestureDescription.Builder().addStroke(s).build(), null, null);
+                        Log.i("OneTicketDump", "DEBUG_TAP " + x + "," + y + " queued=" + ok);
+                    } else if ("com.helmd.oneticket.DEBUG_SWIPE".equals(action)) {
+                        boolean ok = swipeGesture(intent.getIntExtra("x1", 0), intent.getIntExtra("y1", 0),
+                                intent.getIntExtra("x2", 0), intent.getIntExtra("y2", 0), intent.getIntExtra("duration", 900));
+                        Log.i("OneTicketDump", "DEBUG_SWIPE queued=" + ok);
+                    }
+                }
+            };
+            IntentFilter filter = new IntentFilter();
+            filter.addAction("com.helmd.oneticket.DEBUG_DUMP");
+            filter.addAction("com.helmd.oneticket.DEBUG_TAP");
+            filter.addAction("com.helmd.oneticket.DEBUG_SWIPE");
+            if (Build.VERSION.SDK_INT >= 33) registerReceiver(debugReceiver, filter, Context.RECEIVER_EXPORTED);
+            else registerReceiver(debugReceiver, filter);
+        } catch (Exception ignored) {}
+    }
+
+    private void dumpNodesToLog() {
+        List<UiNode> nodes = captureNodes();
+        Log.i("OneTicketDump", "BEGIN nodes=" + nodes.size());
+        for (UiNode n : nodes) {
+            Log.i("OneTicketDump", n.shortId() + " | " + n.label().replace('\n', ' ') + " | " + n.className
+                    + " | " + n.left + "," + n.top + "," + n.right + "," + n.bottom
+                    + " | click=" + n.clickable + " vis=" + n.visible + " enabled=" + n.enabled + " sel=" + n.selected);
+        }
+        Log.i("OneTicketDump", "END");
     }
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
         if (event == null || event.getPackageName() == null) return;
         if (!TARGET_PACKAGE.equals(event.getPackageName().toString())) return;
+        lastDamaiEventAt = SystemClock.elapsedRealtime();
+        CharSequence cls = event.getClassName();
+        if (cls != null) lastDamaiClassName = cls.toString();
         AppAutomationCoordinator.get().onAccessibilityEvent();
     }
 
@@ -38,6 +110,12 @@ public class DamaiAccessibilityService extends AccessibilityService {
 
     @Override
     public void onDestroy() {
+        lastDamaiEventAt = -1L;
+        lastDamaiClassName = "";
+        if (debugReceiver != null) {
+            try { unregisterReceiver(debugReceiver); } catch (Exception ignored) {}
+            debugReceiver = null;
+        }
         AppAutomationCoordinator.get().detachService(this);
         super.onDestroy();
     }
@@ -139,6 +217,34 @@ public class DamaiAccessibilityService extends AccessibilityService {
             }
         }
         return false;
+    }
+
+    /**
+     * Human-like horizontal drag for the simple "向右滑动验证" challenge.
+     * Non-linear progress plus slight vertical jitter; the final sample holds the pointer at the end.
+     */
+    public boolean swipeGesture(int startX, int startY, int endX, int endY, int durationMs) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return false;
+        try {
+            Path path = new Path();
+            path.moveTo(startX, startY);
+            int steps = 46;
+            float dx = endX - startX;
+            float dy = endY - startY;
+            for (int i = 1; i <= steps; i++) {
+                float t = i / (float) steps;
+                float progress = (float) (1.0 - Math.pow(1.0 - Math.min(1.0, t / 0.82), 2.1));
+                if (t > 0.82f) progress = 1f;
+                float jitter = (t < 0.9f) ? (float) (Math.sin(t * Math.PI * 5.0) * 1.4) : 0f;
+                path.lineTo(startX + dx * progress, startY + dy * progress + jitter);
+            }
+            GestureDescription.StrokeDescription stroke =
+                    new GestureDescription.StrokeDescription(path, 0, Math.max(300, durationMs));
+            GestureDescription gesture = new GestureDescription.Builder().addStroke(stroke).build();
+            return dispatchGesture(gesture, null, null);
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     /** API 23 fallback. Kept separate so normal gesture dispatch does not traverse the tree again. */

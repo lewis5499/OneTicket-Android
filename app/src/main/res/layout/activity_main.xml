@@ -998,7 +998,7 @@
                 <com.google.android.material.card.MaterialCardView style="@style/Card.OneTicket">
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="18dp">
                         <TextView style="@style/SectionTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="大麦 App 抢票" />
-                        <TextView style="@style/HelpStep" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="1. 到“工具”打开无障碍设置，开启“OneTicket 大麦自动选票”，并打开通知权限。\n2. 在大麦 App 登录，打开目标演出的详情页，确认日期、场次和票档顺序。\n3. 回到这里，在“配置”里填好观演人姓名和票档序号。\n4. 回到首页点“一键开始”。\n\n开启“自动提交订单”时，工具会选好票档和张数、勾选观演人，并点击一次“提交订单”。关闭时只会停在提交前，由你自己提交。" />
+                        <TextView style="@style/HelpStep" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="1. 到“工具”打开无障碍设置，开启“OneTicket 大麦自动选票”，并打开通知权限。\n2. 在大麦 App 登录，打开目标演出的详情页，确认日期、场次和票档顺序。\n3. 回到这里，在“配置”里填好观演人姓名和票档序号，观演人姓名要和确认购买页显示的完整姓名一致。\n4. 回到首页点“一键开始”。如果大麦刚才已经打开，工具会保留当前页面，请手动切回大麦详情页。\n\n开启“自动提交订单”时，工具会选好票档和张数、勾选观演人，并点击一次“提交订单”。关闭时只会停在提交前，由你自己提交。\n\n遇到“向右滑动验证”的滑块时，工具会模拟手指拖动完成；短信验证码、人脸识别、图片拼图等需要你本人完成。" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
@@ -1026,7 +1026,7 @@
                 <com.google.android.material.card.MaterialCardView style="@style/Card.OneTicket">
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="18dp">
                         <TextView style="@style/SectionTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="什么情况会停下" />
-                        <TextView style="@style/HelpBody" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="遇到验证码、安全验证、登录失效、预约、限购、售罄、需要选座、缺少收货地址、页面变化或连续失败时，工具会停止并显示原因。处理完之后重新开始即可。\n\n订单提交结果不明确时，工具不会重复提交，而是保留“待核对订单”。请先到官方订单页确认，再到“工具”里点“已核对，清除标记”。\n\n工具不会绕过验证码、排队、限购或风控，也不会自动付款。" />
+                        <TextView style="@style/HelpBody" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="遇到短信验证码、人脸识别、图片拼图、安全验证、登录失效、预约、限购、售罄、需要选座、缺少收货地址、页面变化或连续失败时，工具会停止并显示原因。处理完之后重新开始即可。\n\n订单提交结果不明确时，工具不会重复提交，而是保留“待核对订单”。请先到官方订单页确认，再到“工具”里点“已核对，清除标记”。\n\n工具不会伪造身份信息，不会绕过短信验证码或排队限购，也不会自动付款。" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 

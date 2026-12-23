@@ -119,7 +119,7 @@ public final class FailureAdvisor {
         }
         if (hasAny(msg, "验证码", "安全验证", "人机", "风控", "访问受限", "滑块", "验证身份", "请验证")) {
             return new String[]{"需要你手动完成验证",
-                    "请打开官方 App 或网页完成验证，然后重新开始。工具不会绕过验证码、排队或风控，也不会自动付款。"};
+                    "短信验证码、人脸识别、图片拼图等需要你本人完成，处理后再重新开始。工具不会伪造身份信息，也不会自动付款。"};
         }
         if (hasAny(msg, "Cookie", "cookie", "登录", "令牌", "SESSDATA", "_m_h5_tk", "bili_jct")) {
             return new String[]{"登录状态失效或凭证不完整",

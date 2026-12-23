@@ -42,6 +42,7 @@ import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.textfield.TextInputLayout;
 import com.helmd.oneticket.automation.AppAutomationCoordinator;
+import com.helmd.oneticket.automation.DamaiAccessibilityService;
 import com.helmd.oneticket.core.BiliSignals;
 import com.helmd.oneticket.core.Catalog;
 import com.helmd.oneticket.core.ClockSync;
@@ -972,7 +973,14 @@ public class MainActivity extends AppCompatActivity {
         }
         ContextCompat.startForegroundService(this, new Intent(this, TicketTaskService.class).setAction(TicketTaskService.ACTION_START));
         if ("damai_app".equals(config.platform) && config.startAt <= 0) {
-            main.postDelayed(() -> { if (!AppAutomationCoordinator.launchDamai(this)) toast("没有安装大麦 App", true); }, 180);
+            if (DamaiAccessibilityService.isRecentlyActive(10 * 60_000L)) {
+                toast("请手动切回大麦的演出详情页，工具会自动继续", true);
+            } else {
+                main.postDelayed(() -> {
+                    if (!DamaiAccessibilityService.isRecentlyActive(10 * 60_000L)
+                            && !AppAutomationCoordinator.launchDamai(this)) toast("没有安装大麦 App", true);
+                }, 180);
+            }
         }
         showPage(0);
     }

@@ -5,6 +5,7 @@ import android.os.Handler;
 import android.os.Looper;
 
 import com.helmd.oneticket.automation.AppAutomationCoordinator;
+import com.helmd.oneticket.automation.DamaiAccessibilityService;
 import com.helmd.oneticket.core.ClockSync;
 import com.helmd.oneticket.core.HttpClient;
 import com.helmd.oneticket.core.Outcome;
@@ -107,6 +108,11 @@ public final class TaskRunner {
                 final boolean alreadyPrewarmed = appPrewarmed;
                 if (alreadyPrewarmed) {
                     control.log("INFO", "继续使用刚才切到前台的大麦页面");
+                } else if (DamaiAccessibilityService.isRecentlyActive(10 * 60_000L)) {
+                    // Real Damai's launcher target is a splash activity that routes to the home feed and
+                    // finishes the detail page. If Damai was just in use, keep its task intact and let the
+                    // user switch back manually; the engine keeps watching for it.
+                    control.log("INFO", "大麦刚才已打开，为避免重置页面，这次不会自动切换；请手动切回大麦详情页，工具会自动继续");
                 } else {
                     new Handler(Looper.getMainLooper()).post(() -> {
                         if (AppAutomationCoordinator.get().isServiceConnected()) {
@@ -179,7 +185,7 @@ public final class TaskRunner {
     }
 
     private static String prewarmPlan(TaskConfig cfg) {
-        if ("damai_app".equals(cfg.platform)) return "把大麦 App 切到前台，保留当前详情页";
+        if ("damai_app".equals(cfg.platform)) return "尽量保留大麦当前页面；需要时请手动切回详情页";
         if ("bilibili".equals(cfg.platform)) return "提前连接哔哩哔哩购票接口";
         if ("dm".equals(cfg.platform)) return "提前连接大麦网页版";
         return "无需预热网络";
@@ -188,6 +194,10 @@ public final class TaskRunner {
     private static boolean performPrewarm(Context context, TaskConfig cfg, String credential, TaskControl control) {
         long remaining = cfg.startAt - ClockSync.nowMs();
         if ("damai_app".equals(cfg.platform)) {
+            if (DamaiAccessibilityService.isRecentlyActive(10 * 60_000L)) {
+                control.log("INFO", "大麦刚才已打开，为避免重置页面，这次不会自动切换；开售前请保持大麦详情页在前台");
+                return false;
+            }
             final boolean[] ok = {false};
             final CountDownLatch latch = new CountDownLatch(1);
             new Handler(Looper.getMainLooper()).post(() -> {

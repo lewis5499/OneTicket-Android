@@ -36,7 +36,8 @@ public class FailureAdvisorTest {
     @Test public void verificationIsNeverMisreportedAsNetwork() {
         FailureAdvisor.Advice a = FailureAdvisor.analyze(snap(Outcome.ACTION_REQUIRED, "检测到登录/验证码/安全验证提示，请人工处理后再重新开始任务"), null);
         assertTrue(a.headline.contains("验证"));
-        assertTrue(a.detail.contains("不会绕过"));
+        assertTrue(a.detail.contains("需要你本人完成"));
+        assertTrue(a.detail.contains("不会伪造身份信息"));
     }
 
     @Test public void preSubmitStopExplainsManualNextStep() {

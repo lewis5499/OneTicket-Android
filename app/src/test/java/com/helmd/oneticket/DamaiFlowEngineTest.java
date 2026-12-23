@@ -209,12 +209,12 @@ public class DamaiFlowEngineTest {
         assertEquals("¥680", d.node.text);
     }
 
-    @Test public void clickableEntryContainerIsPreferredForDirectActionClick() {
+    @Test public void exactEntryLabelIsPreferredOverContainerForRealDamai() {
         DamaiFlowEngine e = new DamaiFlowEngine(cfg(1, false, 0), 0);
         Decision d = e.evaluate(detail("立即购买"), 1000);
         assertEquals(DecisionType.CLICK, d.type);
         assertNotNull(d.node);
-        assertTrue("clickable entry container should be chosen to avoid gesture injection latency", d.node.clickable);
-        assertTrue(d.node.idEndsWith("trade_project_detail_purchase_status_bar_container_fl"));
+        assertEquals("立即购买", d.node.label());
+        assertTrue(d.node.idEndsWith("tv_left_main_text"));
     }
 }
