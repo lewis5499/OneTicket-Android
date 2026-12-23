@@ -62,10 +62,14 @@ public class DamaiAccessibilityService extends AccessibilityService {
                         dumpNodesToLog();
                     } else if ("com.helmd.oneticket.DEBUG_TAP".equals(action)) {
                         int x = intent.getIntExtra("x", -1), y = intent.getIntExtra("y", -1);
-                        Path p = new Path(); p.moveTo(x, y);
-                        GestureDescription.StrokeDescription s = new GestureDescription.StrokeDescription(p, 0, 30);
-                        boolean ok = x >= 0 && y >= 0 && dispatchGesture(new GestureDescription.Builder().addStroke(s).build(), null, null);
-                        Log.i("OneTicketDump", "DEBUG_TAP " + x + "," + y + " queued=" + ok);
+                        boolean ok = x >= 0 && y >= 0 && InputBridgeServer.get().tap(x, y);
+                        boolean queued = false;
+                        if (!ok && x >= 0 && y >= 0) {
+                            Path p = new Path(); p.moveTo(x, y);
+                            GestureDescription.StrokeDescription s = new GestureDescription.StrokeDescription(p, 0, 30);
+                            queued = dispatchGesture(new GestureDescription.Builder().addStroke(s).build(), null, null);
+                        }
+                        Log.i("OneTicketDump", "DEBUG_TAP " + x + "," + y + " bridge=" + ok + " gestureQueued=" + queued);
                     } else if ("com.helmd.oneticket.DEBUG_SWIPE".equals(action)) {
                         boolean ok = swipeGesture(intent.getIntExtra("x1", 0), intent.getIntExtra("y1", 0),
                                 intent.getIntExtra("x2", 0), intent.getIntExtra("y2", 0), intent.getIntExtra("duration", 900));
@@ -198,6 +202,11 @@ public class DamaiAccessibilityService extends AccessibilityService {
      */
     public boolean tapNode(UiNode node) {
         if (node == null || !node.hasBounds()) return false;
+        // Real Damai's self-drawn CTA ignores accessibility gesture injection on some devices.
+        // When the PC-side ADB companion is connected, use real shell-level input first.
+        if (InputBridgeServer.get().isConnected() && InputBridgeServer.get().tap(node.centerX(), node.centerY())) {
+            return true;
+        }
         if (node.clickable || Build.VERSION.SDK_INT < Build.VERSION_CODES.N) {
             try {
                 if (clickBySignature(node.signature())) return true;
@@ -225,6 +234,10 @@ public class DamaiAccessibilityService extends AccessibilityService {
      */
     public boolean swipeGesture(int startX, int startY, int endX, int endY, int durationMs) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return false;
+        if (InputBridgeServer.get().isConnected()
+                && InputBridgeServer.get().swipe(startX, startY, endX, endY, Math.max(300, durationMs))) {
+            return true;
+        }
         try {
             Path path = new Path();
             path.moveTo(startX, startY);
