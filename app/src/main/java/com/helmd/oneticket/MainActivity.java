@@ -162,8 +162,21 @@ public class MainActivity extends AppCompatActivity {
         TaskRepository.INSTANCE.addListener(repoListener);
         renderSnapshot(TaskRepository.INSTANCE.current());
         renderLogs();
-        showPage(0);
+        showPage(getIntent().getIntExtra("open_page", 0));
         refreshTools();
+        try {
+            android.content.SharedPreferences uiPrefs = getSharedPreferences("oneticket_ui", MODE_PRIVATE);
+            if (!uiPrefs.getBoolean("tutorial_seen", false)) {
+                uiPrefs.edit().putBoolean("tutorial_seen", true).apply();
+                startActivity(new Intent(this, TutorialActivity.class));
+            }
+        } catch (Exception ignored) {}
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (intent != null) showPage(intent.getIntExtra("open_page", 0));
     }
 
     private String normalizePlatform(String p) {
@@ -252,6 +265,7 @@ public class MainActivity extends AppCompatActivity {
         });
         f(R.id.tvGoConfig).setOnClickListener(v -> bottomNav.setSelectedItemId(R.id.nav_config));
         f(R.id.tvHomeCopyLogs).setOnClickListener(v -> copyLogs());
+        f(R.id.btnOpenTutorial).setOnClickListener(v -> startActivity(new Intent(this, TutorialActivity.class)));
 
         chipGroupPlatform.setOnCheckedStateChangeListener((group, checkedIds) -> {
             if (bindingUi || checkedIds.isEmpty()) return;

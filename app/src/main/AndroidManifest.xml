@@ -51,6 +51,10 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".TutorialActivity"
+            android:exported="false" />
+
         <service
             android:name=".service.TicketTaskService"
             android:exported="false"
