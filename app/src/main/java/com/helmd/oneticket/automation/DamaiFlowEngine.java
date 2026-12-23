@@ -55,6 +55,7 @@ public final class DamaiFlowEngine {
         public int priceIndex = 0;
         public String priceText = "";
         public String dateText = "";
+        public boolean autoPick = true;
         public final List<String> viewers = new ArrayList<>();
 
         public static Config from(TaskConfig task) {
@@ -64,6 +65,7 @@ public final class DamaiFlowEngine {
             c.priceIndex = task.appPriceIndex;
             c.priceText = task.appPriceText == null ? "" : task.appPriceText.trim();
             c.dateText = task.appDateText == null ? "" : task.appDateText.trim();
+            c.autoPick = task.appAutoPick;
             c.viewers.addAll(TaskValidator.appViewers(task.appViewers));
             return c;
         }
@@ -582,6 +584,11 @@ public final class DamaiFlowEngine {
             if (now - realConfirmTapAt < 1300L) return Decision.wait("已点击确认选票，等待进入确认购买页");
             return finish(Decision.action("点击选票确认后页面没有进入确认购买页，请手动核对"));
         }
+        if (!realSessionTapped && !realTierTapped && hasSelectedRealPrice(nodes)) {
+            // The user already chose a session/tier in Damai before starting; honour that selection.
+            realSessionTapped = true;
+            realTierTapped = true;
+        }
         if (!realSessionTapped) {
             for (UiNode n : nodes) {
                 if (!n.visible || !n.clickable || !n.hasBounds()) continue;
@@ -615,13 +622,15 @@ public final class DamaiFlowEngine {
                 return Decision.wait("正在等待真实票档列表加载");
             }
             tiers.sort((a, b) -> a.top != b.top ? Integer.compare(a.top, b.top) : Integer.compare(a.left, b.left));
-            if (cfg.priceIndex >= tiers.size()) {
-                return finish(Decision.action("票档序号 " + cfg.priceIndex + " 超出真实页面可选票档数量（" + tiers.size() + " 个）"));
+            int wanted = cfg.autoPick ? 0 : cfg.priceIndex;
+            if (wanted >= tiers.size()) {
+                return finish(Decision.action("票档序号 " + wanted + " 超出真实页面可选票档数量（" + tiers.size() + " 个）"));
             }
-            UiNode target = tiers.get(cfg.priceIndex);
+            UiNode target = tiers.get(wanted);
             realTierTapped = true;
             realTierTapAt = now;
-            return Decision.click(target, "已选择第 " + (cfg.priceIndex + 1) + " 个票档（序号 " + cfg.priceIndex + "）");
+            return Decision.click(target, cfg.autoPick ? "自动选择当前可购的第 1 个票档"
+                    : "已选择第 " + (wanted + 1) + " 个票档（序号 " + wanted + "）");
         }
         if (realTierTapAt > 0 && now - realTierTapAt < 450L) return Decision.wait(null);
         UiNode buy = null;
@@ -636,42 +645,77 @@ public final class DamaiFlowEngine {
         return Decision.click(buy, "已点击确认，等待进入确认购买页");
     }
 
+    private boolean hasSelectedRealPrice(List<UiNode> nodes) {
+        for (UiNode n : nodes) {
+            if (!n.visible || !n.idEndsWith("tv_price")) continue;
+            String digits = n.label().replaceAll("[^0-9.]", "");
+            if (digits.isEmpty()) continue;
+            try { if (Double.parseDouble(digits) > 0.0) return true; } catch (Exception ignored) {}
+        }
+        return false;
+    }
+
     private Decision handleRealOrder(List<UiNode> nodes, long now) {
         if (realOrderFirstSeenAt == 0) realOrderFirstSeenAt = now;
         boolean allViewersSelected = true;
         StringBuilder selectedNames = new StringBuilder();
-        for (String viewer : cfg.viewers) {
-            UiNode nameNode = null;
-            for (UiNode n : nodes) {
-                if (!n.visible || !n.hasBounds() || !n.idEndsWith("text_name")) continue;
-                if (n.label().equals(viewer) || n.label().contains(viewer)) { nameNode = n; break; }
-            }
-            if (nameNode == null) {
-                if (now - realOrderFirstSeenAt > 3000L) {
-                    return finish(Decision.action("确认购买页没有找到预选观演人「" + viewer + "」，请核对观演人姓名后重新开始"));
+        if (cfg.viewers.isEmpty()) {
+            // Auto mode: use exactly the real-name viewers already checked in Damai's order page.
+            for (UiNode nameNode : nodes) {
+                if (!nameNode.visible || !nameNode.hasBounds() || !nameNode.idEndsWith("text_name")) continue;
+                for (UiNode n : nodes) {
+                    if (!n.visible || !n.hasBounds()) continue;
+                    String cid = n.shortId();
+                    if (!cid.equals("checkbox") && !(n.className != null && n.className.contains("CheckBox"))) continue;
+                    int cy = n.centerY();
+                    if (cy < nameNode.top - 20 || cy > nameNode.bottom + 20) continue;
+                    if (n.checked) {
+                        if (selectedNames.length() > 0) selectedNames.append("、");
+                        selectedNames.append(nameNode.label());
+                    }
+                    break;
                 }
-                return Decision.wait("正在等待确认购买页的观演人信息");
             }
-            if (selectedNames.length() > 0) selectedNames.append("、");
-            selectedNames.append(viewer);
-            UiNode box = null;
-            for (UiNode n : nodes) {
-                if (!n.visible || !n.hasBounds()) continue;
-                String cid = n.shortId();
-                if (!cid.equals("checkbox") && !(n.className != null && n.className.contains("CheckBox"))) continue;
-                int cy = n.centerY();
-                if (cy >= nameNode.top - 20 && cy <= nameNode.bottom + 20) { box = n; break; }
+            if (selectedNames.length() == 0) {
+                if (now - realOrderFirstSeenAt > 3000L) {
+                    return finish(Decision.action("确认购买页没有发现大麦已勾选的实名观演人，请先在大麦选好观演人后再试"));
+                }
+                return Decision.wait("正在等待大麦已选的实名观演人");
             }
-            if (box != null && box.checked) continue;
-            allViewersSelected = false;
-            if (box == null && now - realOrderFirstSeenAt > 3000L) {
-                return finish(Decision.action("确认购买页没有找到观演人「" + viewer + "」的勾选框，请手动核对"));
+        } else {
+            for (String viewer : cfg.viewers) {
+                UiNode nameNode = null;
+                for (UiNode n : nodes) {
+                    if (!n.visible || !n.hasBounds() || !n.idEndsWith("text_name")) continue;
+                    if (n.label().equals(viewer) || n.label().contains(viewer)) { nameNode = n; break; }
+                }
+                if (nameNode == null) {
+                    if (now - realOrderFirstSeenAt > 8000L) {
+                        return finish(Decision.action("确认购买页没有找到预选观演人「" + viewer + "」，请核对观演人姓名后重新开始"));
+                    }
+                    return Decision.wait("正在等待确认购买页的观演人信息");
+                }
+                if (selectedNames.length() > 0) selectedNames.append("、");
+                selectedNames.append(viewer);
+                UiNode box = null;
+                for (UiNode n : nodes) {
+                    if (!n.visible || !n.hasBounds()) continue;
+                    String cid = n.shortId();
+                    if (!cid.equals("checkbox") && !(n.className != null && n.className.contains("CheckBox"))) continue;
+                    int cy = n.centerY();
+                    if (cy >= nameNode.top - 20 && cy <= nameNode.bottom + 20) { box = n; break; }
+                }
+                if (box != null && box.checked) continue;
+                allViewersSelected = false;
+                if (box == null && now - realOrderFirstSeenAt > 8000L) {
+                    return finish(Decision.action("确认购买页没有找到观演人「" + viewer + "」的勾选框，请手动核对"));
+                }
+                if (box != null && canTap("real_viewer:" + viewer, now, 500L)) {
+                    return Decision.click(box, "已勾选观演人：" + viewer);
+                }
             }
-            if (box != null && canTap("real_viewer:" + viewer, now, 500L)) {
-                return Decision.click(box, "已勾选观演人：" + viewer);
-            }
+            if (!allViewersSelected) return Decision.wait("正在等待勾选观演人");
         }
-        if (!allViewersSelected) return Decision.wait("正在等待勾选观演人");
         UiNode submit = findSubmitButton(nodes);
         if (submit == null) {
             if (now - realOrderFirstSeenAt > 4000L) {
@@ -680,7 +724,8 @@ public final class DamaiFlowEngine {
             return Decision.wait("已进入确认购买页，等待提交按钮");
         }
         if (!cfg.autoSubmit) {
-            return finish(Decision.action("已进入真实确认购买页，已勾选观演人「" + selectedNames + "」；自动提交订单已关闭，请核对后手动点击“立即提交”"));
+            String prefix = cfg.viewers.isEmpty() ? "已保留大麦预选的观演人「" : "已勾选观演人「";
+            return finish(Decision.action("已进入真实确认购买页，" + prefix + selectedNames + "」；自动提交订单已关闭，请核对后手动点击“立即提交”"));
         }
         if (!submit.enabled) return Decision.wait("确认购买页的“立即提交”暂不可用");
         if (!canTap("real_submit", now, 2000L)) return Decision.wait(null);

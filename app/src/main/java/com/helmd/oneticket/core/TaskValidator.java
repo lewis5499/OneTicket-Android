@@ -34,8 +34,7 @@ public final class TaskValidator {
         if ("damai_app".equals(p)) {
             if (!purchase) return "大麦 App 只能用来抢票";
             int viewers = appViewers(c.appViewers).size();
-            if (viewers < 1) return "请填写至少一位观演人，姓名要和在大麦 App 里添加的一致";
-            if (viewers != c.count) return "观演人有 " + viewers + " 位，购买数量填了 " + c.count + " 张，两者要一致";
+            if (viewers > 0 && viewers != c.count) return "观演人有 " + viewers + " 位，购买数量填了 " + c.count + " 张，两者要一致";
             if (c.count < 1 || c.count > 20) return "购买数量要在 1 到 20 之间";
             if (c.appPriceIndex < 0 || c.appPriceIndex > 99) return "票档序号要在 0 到 99 之间";
             if (c.appPriceText.trim().isEmpty() && c.appPriceIndex >= 0) {

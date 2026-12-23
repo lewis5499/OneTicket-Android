@@ -556,7 +556,7 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="10dp"
-                                android:hint="观演人姓名（用逗号分隔）">
+                                android:hint="观演人姓名（留空用大麦已选）">
 
                                 <com.google.android.material.textfield.TextInputEditText
                                     android:id="@+id/etAppViewers"
@@ -567,6 +567,15 @@
                                     android:minLines="2"
                                     android:textSize="14sp" />
                             </com.google.android.material.textfield.TextInputLayout>
+
+                            <com.google.android.material.materialswitch.MaterialSwitch
+                                android:id="@+id/switchAutoPick"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:checked="true"
+                                android:text="自动识别场次和票档"
+                                android:textSize="15sp" />
 
                             <com.google.android.material.textfield.TextInputLayout
                                 style="@style/Widget.OneTicket.TextInput"
@@ -805,6 +814,21 @@
                             android:text="自动提交订单"
                             android:textSize="15sp" />
 
+                        <TextView
+                            android:id="@+id/tvIntensityLabel"
+                            style="@style/FieldLabel"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="抢票强度" />
+
+                        <Spinner
+                            android:id="@+id/spinnerIntensity"
+                            android:layout_width="match_parent"
+                            android:layout_height="48dp"
+                            android:background="@drawable/bg_badge"
+                            android:paddingStart="10dp"
+                            android:paddingEnd="10dp" />
+
                         <LinearLayout
                             android:id="@+id/purchaseAdvancedRow"
                             android:layout_width="match_parent"
@@ -998,7 +1022,7 @@
                 <com.google.android.material.card.MaterialCardView style="@style/Card.OneTicket">
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="18dp">
                         <TextView style="@style/SectionTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="大麦 App 抢票" />
-                        <TextView style="@style/HelpStep" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="1. 到“工具”打开无障碍设置，开启“OneTicket 大麦自动选票”，并打开通知权限。\n2. 在大麦 App 登录，打开目标演出的详情页，确认日期、场次和票档顺序。\n3. 回到这里，在“配置”里填好观演人姓名和票档序号，观演人姓名要和确认购买页显示的完整姓名一致。\n4. 回到首页点“一键开始”。如果大麦刚才已经打开，工具会保留当前页面，请手动切回大麦详情页。\n\n开启“自动提交订单”时，工具会选好票档和张数、勾选观演人，并点击一次“提交订单”。关闭时只会停在提交前，由你自己提交。\n\n遇到“向右滑动验证”的滑块时，工具会模拟手指拖动完成；短信验证码、人脸识别、图片拼图等需要你本人完成。" />
+                        <TextView style="@style/HelpStep" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="1. 到“工具”打开无障碍设置，开启“OneTicket 大麦自动选票”，并打开通知权限；同时让 Shizuku 保持运行。\n2. 在大麦 App 登录，打开目标演出的详情页。\n3. 回到“配置”：观演人姓名可以留空，留空时使用大麦确认购买页里已经勾选的实名观演人，支持多位；也可以填完整姓名（逗号分隔），让工具逐个勾选。默认开启“自动识别场次和票档”：优先沿用页面上已经选好的票档，否则自动选第一个可购场次和票档；需要指定序号时关闭该开关。\n4. 回到首页点“一键开始”。如果大麦刚才已经打开，工具会保留当前页面，请手动切回大麦详情页。\n\n开启“自动提交订单”时，工具会选好票档、按配置或大麦预选勾选观演人，并点击一次“提交订单”。关闭时只会停在提交前，由你自己提交。\n\n“抢票强度”用来设置接口抢票的重试次数和间隔。遇到短信验证码、人脸识别、动态图片验证等需要你本人完成。" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 

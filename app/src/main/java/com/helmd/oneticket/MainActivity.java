@@ -88,6 +88,9 @@ public class MainActivity extends AppCompatActivity {
     private static final String TZ = "Asia/Shanghai";
     private static final String[] PREF_MODES = {"auto", "saver", "middle", "close", "manual"};
     private static final String[] PREF_LABELS = {"自动判断", "价格从低到高", "中间价优先", "价格从高到低", "按填写的顺序"};
+    private static final String[] INTENSITY_LABELS = {"默认（平衡）", "稳妥（少重试）", "极速（多尝试）"};
+    private static final int[] INTENSITY_ATTEMPTS = {60, 20, 100};
+    private static final int[] INTENSITY_INTERVAL_MS = {300, 1000, 300};
 
     private TaskConfig config = new TaskConfig();
     private final ExecutorService io = Executors.newSingleThreadExecutor();
@@ -128,10 +131,12 @@ public class MainActivity extends AppCompatActivity {
     private EditText etContactName, etContactPhone, etCount, etBudget, etPreference, etPriceOrder;
     private EditText etMaxAttempts, etIntervalMs, etStartTime, etMonitorInterval, etMonitorMax, etMonitorEndTime;
     private MaterialSwitch switchSchedule, switchAutoSubmit, switchMonitorEnd;
+    private MaterialSwitch switchAutoPick;
     private Spinner spinnerScreen, spinnerTicket, spinnerAddress, spinnerPreferenceMode;
+    private Spinner spinnerIntensity;
     private TextView tvLoadStatus, tvTicketInfo, tvBuyers, tvInferred, tvSaveStatus;
-    private TextView tvClockInfo, tvCompatInfo, tvGuardInfo, tvSelfTest, tvToolsLogAnalysis, tvTimingTitle;
-    private ArrayAdapter<String> screenAdapter, ticketAdapter, addressAdapter, prefAdapter;
+    private TextView tvClockInfo, tvCompatInfo, tvGuardInfo, tvSelfTest, tvToolsLogAnalysis, tvTimingTitle, tvIntensityLabel;
+    private ArrayAdapter<String> screenAdapter, ticketAdapter, addressAdapter, prefAdapter, intensityAdapter;
 
     private File guardDir() {
         return new File(getFilesDir(), "order_guard");
@@ -201,12 +206,15 @@ public class MainActivity extends AppCompatActivity {
         etMaxAttempts = f(R.id.etMaxAttempts); etIntervalMs = f(R.id.etIntervalMs); etStartTime = f(R.id.etStartTime);
         etMonitorInterval = f(R.id.etMonitorInterval); etMonitorMax = f(R.id.etMonitorMax); etMonitorEndTime = f(R.id.etMonitorEndTime);
         switchSchedule = f(R.id.switchSchedule); switchAutoSubmit = f(R.id.switchAutoSubmit); switchMonitorEnd = f(R.id.switchMonitorEnd);
+        switchAutoPick = f(R.id.switchAutoPick);
         spinnerScreen = f(R.id.spinnerScreen); spinnerTicket = f(R.id.spinnerTicket);
         spinnerAddress = f(R.id.spinnerAddress); spinnerPreferenceMode = f(R.id.spinnerPreferenceMode);
+        spinnerIntensity = f(R.id.spinnerIntensity);
         tvLoadStatus = f(R.id.tvLoadStatus); tvTicketInfo = f(R.id.tvTicketInfo); tvBuyers = f(R.id.tvBuyers);
         tvInferred = f(R.id.tvInferred); tvSaveStatus = f(R.id.tvSaveStatus);
         tvClockInfo = f(R.id.tvClockInfo); tvCompatInfo = f(R.id.tvCompatInfo); tvGuardInfo = f(R.id.tvGuardInfo);
         tvSelfTest = f(R.id.tvSelfTest); tvToolsLogAnalysis = f(R.id.tvToolsLogAnalysis); tvTimingTitle = f(R.id.tvTimingTitle);
+        tvIntensityLabel = f(R.id.tvIntensityLabel);
     }
 
     private void setupSpinners() {
@@ -219,6 +227,9 @@ public class MainActivity extends AppCompatActivity {
         spinnerAddress.setAdapter(addressAdapter);
         prefAdapter.addAll(Arrays.asList(PREF_LABELS));
         spinnerPreferenceMode.setAdapter(prefAdapter);
+        intensityAdapter = simpleAdapter();
+        intensityAdapter.addAll(Arrays.asList(INTENSITY_LABELS));
+        spinnerIntensity.setAdapter(intensityAdapter);
         screenAdapter.add("查询后选择场次"); screenAdapter.notifyDataSetChanged();
         ticketAdapter.add("查询后选择票档"); ticketAdapter.notifyDataSetChanged();
         addressAdapter.add("不需要（电子票）"); addressAdapter.notifyDataSetChanged();
@@ -275,6 +286,21 @@ public class MainActivity extends AppCompatActivity {
             }
         });
         switchAutoSubmit.setOnCheckedChangeListener((buttonView, isChecked) -> { if (!bindingUi) updateSummaryFromUiQuietly(); });
+        switchAutoPick.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (bindingUi) return;
+            etAppPriceIndex.setEnabled(!isChecked);
+            updateSummaryFromUiQuietly();
+        });
+        spinnerIntensity.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                if (bindingUi) return;
+                int idx = Math.max(0, Math.min(position, INTENSITY_ATTEMPTS.length - 1));
+                etMaxAttempts.setText(String.valueOf(INTENSITY_ATTEMPTS[idx]));
+                etIntervalMs.setText(String.valueOf(INTENSITY_INTERVAL_MS[idx]));
+                updateSummaryFromUiQuietly();
+            }
+            @Override public void onNothingSelected(AdapterView<?> parent) {}
+        });
 
         btnStart.setOnClickListener(v -> startTaskFromUi());
         btnStop.setOnClickListener(v -> stopTask());
@@ -393,6 +419,8 @@ public class MainActivity extends AppCompatActivity {
             etCredential.setText(CredentialVault.load(this, currentPlatform));
             etProject.setText(JsonExt.firstNonEmpty(config.eventInput, config.projectId));
             etAppViewers.setText(config.appViewers);
+            switchAutoPick.setChecked(config.appAutoPick);
+            etAppPriceIndex.setEnabled(!config.appAutoPick);
             etAppPriceIndex.setText(String.valueOf(config.appPriceIndex));
             etAppPriceText.setText(config.appPriceText);
             etAppDateText.setText(config.appDateText);
@@ -411,6 +439,11 @@ public class MainActivity extends AppCompatActivity {
             switchSchedule.setChecked(config.startAt > 0);
             switchMonitorEnd.setChecked(config.monitorEndAt > 0);
             switchAutoSubmit.setChecked(config.autoSubmit);
+            int intensity = 0;
+            for (int i = 0; i < INTENSITY_ATTEMPTS.length; i++) {
+                if (config.maxAttempts == INTENSITY_ATTEMPTS[i] && config.intervalMs == INTENSITY_INTERVAL_MS[i]) { intensity = i; break; }
+            }
+            spinnerIntensity.setSelection(intensity, false);
             scheduleRow.setVisibility(config.startAt > 0 ? View.VISIBLE : View.GONE);
             monitorEndRow.setVisibility(config.monitorEndAt > 0 ? View.VISIBLE : View.GONE);
             int prefIdx = Arrays.asList(PREF_MODES).indexOf(config.preferenceMode);
@@ -487,6 +520,8 @@ public class MainActivity extends AppCompatActivity {
         buyerSection.setVisibility(bili && purchase ? View.VISIBLE : View.GONE);
         strategyCard.setVisibility(app ? View.GONE : View.VISIBLE);
         purchaseAdvancedRow.setVisibility(purchase ? View.VISIBLE : View.GONE);
+        tvIntensityLabel.setVisibility(purchase ? View.VISIBLE : View.GONE);
+        spinnerIntensity.setVisibility(purchase ? View.VISIBLE : View.GONE);
         monitorAdvancedSection.setVisibility(purchase ? View.GONE : View.VISIBLE);
         switchAutoSubmit.setVisibility(purchase ? View.VISIBLE : View.GONE);
         tilCredential.setHint(TaskConfig.tokenName(currentPlatform));
@@ -542,6 +577,7 @@ public class MainActivity extends AppCompatActivity {
         c.mode = currentMode;
         c.eventInput = etProject.getText().toString().trim();
         c.appViewers = etAppViewers.getText().toString().trim();
+        c.appAutoPick = switchAutoPick.isChecked();
         c.appPriceIndex = parseInt(etAppPriceIndex.getText().toString(), 0);
         c.appPriceText = etAppPriceText.getText().toString().trim();
         c.appDateText = etAppDateText.getText().toString().trim();

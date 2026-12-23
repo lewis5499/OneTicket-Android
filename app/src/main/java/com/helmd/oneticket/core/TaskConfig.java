@@ -44,6 +44,7 @@ public class TaskConfig {
     public int appPriceIndex = 0;
     public String appPriceText = "";
     public String appViewers = "";
+    public boolean appAutoPick = true;
     public long updatedAt = 0;
 
     public TaskConfig() {}
@@ -93,6 +94,7 @@ public class TaskConfig {
             c.appPriceIndex = o.optInt("appPriceIndex", 0);
             c.appPriceText = o.optString("appPriceText", "");
             c.appViewers = o.optString("appViewers", "");
+            c.appAutoPick = o.optBoolean("appAutoPick", true);
             c.updatedAt = o.optLong("updatedAt", 0);
         } catch (Exception ignored) {
             return new TaskConfig();
@@ -143,6 +145,7 @@ public class TaskConfig {
             o.put("appPriceIndex", appPriceIndex);
             o.put("appPriceText", appPriceText);
             o.put("appViewers", appViewers);
+            o.put("appAutoPick", appAutoPick);
             o.put("updatedAt", updatedAt);
         } catch (Exception ignored) {
             // JSONObject.put only throws for non-finite numbers; all fields are strings/ints.
@@ -214,11 +217,13 @@ public class TaskConfig {
 
     public String summaryDetail() {
         if ("damai_app".equals(platform)) {
-            String viewers = appViewers.isEmpty() ? "还没填写" : appViewers.replace(",", "、").replace("，", "、");
+            String viewers = appViewers.trim().isEmpty() ? "使用大麦已选的观演人" : appViewers.replace(",", "、").replace("，", "、");
             StringBuilder sb = new StringBuilder();
             sb.append("观演人：").append(viewers);
-            sb.append("\n共 ").append(count).append(" 张 · 票档序号 ").append(appPriceIndex);
-            if (!appPriceText.isEmpty()) sb.append("（").append(appPriceText).append("）");
+            sb.append("\n共 ").append(Math.max(1, count)).append(" 张 · ");
+            if (appAutoPick) sb.append("场次和票档自动识别");
+            else sb.append("票档序号 ").append(appPriceIndex);
+            if (!appAutoPick && !appPriceText.isEmpty()) sb.append("（").append(appPriceText).append("）");
             sb.append(" · 自动提交订单：").append(autoSubmit ? "开启" : "关闭");
             if (startAt > 0) sb.append("\n开售时间：").append(shortTime(startAt));
             return sb.toString();
