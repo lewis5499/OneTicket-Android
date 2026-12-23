@@ -1,0 +1,2 @@
+﻿com.helmd.oneticket.UiSmokeTest: tests=4 failures=0 errors=0 skipped=0
+TOTAL Android UI instrumentation tests: 4 passed, 0 failed (Android 16 / API 36 emulator)

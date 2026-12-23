@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">OneTicket 抢票助手</string>
+    <string name="accessibility_service_label">OneTicket 大麦自动选票</string>
+    <string name="accessibility_service_description">仅在用户主动启动任务后，读取大麦 App 的当前页面控件并执行选票、选观演人及（可选）提交订单。遇到登录、验证码、限购或页面变更会立即停止并交还人工处理。</string>
+</resources>

@@ -1,0 +1,13 @@
+﻿--------- beginning of main
+12-23 02:39:03.601  8439  8439 I MockDamai: SCREEN=DETAIL
+12-23 02:39:04.024  8439  8439 I MockDamai: CLICK=entry
+12-23 02:39:04.025  8439  8439 I MockDamai: SCREEN=SKU
+12-23 02:39:04.265  8439  8439 I MockDamai: CLICK=price1
+12-23 02:39:04.395  8439  8439 I MockDamai: CLICK=plus count=2
+12-23 02:39:04.569  8439  8439 I MockDamai: CLICK=confirm
+12-23 02:39:04.569  8439  8439 I MockDamai: SCREEN=BUYER
+12-23 02:39:04.572  8439  8439 I MockDamai: SUBMIT_ENABLED=false selected=0
+12-23 02:39:04.724  8439  8439 I MockDamai: CLICK=viewer_Alice_selected=true
+12-23 02:39:04.724  8439  8439 I MockDamai: SUBMIT_ENABLED=false selected=1
+12-23 02:39:04.823  8439  8439 I MockDamai: CLICK=viewer_Bob_selected=true
+12-23 02:39:04.823  8439  8439 I MockDamai: SUBMIT_ENABLED=true selected=2

@@ -1,0 +1,28 @@
+﻿OneTicket v1.1.0 scheduled-task priority evidence (Android 16 / API 36 emulator, 2026-12-23 11:01 Beijing target)
+Commands run while the scheduled task was waiting:
+  adb shell dumpsys power | grep 'PARTIAL_WAKE_LOCK.*OneTicket:TaskCpu'
+  adb shell dumpsys wifi | grep 'WifiLock{OneTicket'
+  adb shell dumpsys alarm | grep 'tag=*walarm*:com.helmd.oneticket.action.SCHEDULE_FIRE'
+Observed:
+  PARTIAL_WAKE_LOCK 'OneTicket:TaskCpu' ACQ=-2s26ms (uid=10219 pid=10526)
+  WifiLock{OneTicket:LowLatency type=4 uid=1000 workSource=WorkSource{10219 com.helmd.oneticket.debug}}
+  tag=*walarm*:com.helmd.oneticket.action.SCHEDULE_FIRE (two entries: alarm record + next-wake accounting)
+MockDamai logcat (docs/evidence/e2e-mock-scheduled-optimized.txt):
+  target local time 03:01:38.000 UTC; MockDamai SCREEN=DETAIL at 03:01:33.280 (pre-warmed about T-4.72s);
+  CLICK=entry at 03:01:38.118; CLICK=submit at 03:01:38.700; SCREEN=SUCCESS_CLICKED at 03:01:38.700
+  => 7 clicks in 582 ms for the scheduled warmed run; no early launch after the startTaskFromUi fix.
+
+OneTicket v1.2.0 final scheduled-task priority evidence (Android 16 / API 36 emulator, 2026-12-23 11:31:06 Beijing target)
+Commands run while the scheduled task was waiting:
+  adb shell dumpsys power | grep 'PARTIAL_WAKE_LOCK.*OneTicket:TaskCpu'
+  adb shell dumpsys wifi | grep 'WifiLock{OneTicket'
+  adb shell dumpsys alarm | grep 'tag=*walarm*:com.helmd.oneticket.action.SCHEDULE_FIRE'
+Observed:
+  PARTIAL_WAKE_LOCK 'OneTicket:TaskCpu' ACQ=-2s19ms (uid=10219 pid=13406)
+  WifiLock{OneTicket:LowLatency type=4 uid=1000 workSource=WorkSource{10219 com.helmd.oneticket.debug}}
+  tag=*walarm*:com.helmd.oneticket.action.SCHEDULE_FIRE
+MockDamai logcat (docs/evidence/e2e-v1.2-scheduled-580ms.txt):
+  target local time 03:31:06.000 UTC; MockDamai SCREEN=DETAIL at 03:31:00.953 (pre-warmed about T-5s);
+  CLICK=entry at 03:31:05.790; CLICK=submit at 03:31:06.370; SCREEN=SUCCESS_CLICKED at 03:31:06.370
+  => 7 clicks in 580 ms for the scheduled warmed run; one submit click only.
+Immediate final run (docs/evidence/e2e-v1.2-immediate-701ms.txt): 20.526 -> 21.227 = 701 ms.

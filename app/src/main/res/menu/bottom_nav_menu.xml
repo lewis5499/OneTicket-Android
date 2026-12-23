@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/nav_home" android:icon="@android:drawable/ic_menu_send" android:title="开抢" />
+    <item android:id="@+id/nav_config" android:icon="@android:drawable/ic_menu_edit" android:title="配置" />
+    <item android:id="@+id/nav_help" android:icon="@android:drawable/ic_menu_help" android:title="帮助" />
+    <item android:id="@+id/nav_tools" android:icon="@android:drawable/ic_menu_manage" android:title="工具" />
+</menu>

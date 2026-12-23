@@ -1,0 +1,21 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.helmd.mockdamai'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "cn.damai"
+        minSdk 23
+        targetSdk 35
+        versionCode 1
+        versionName "test-fixture"
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

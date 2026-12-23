@@ -1,0 +1,63 @@
+# ---------------------------------------------------------------------------
+# OneTicket Android — Git ignore rules
+# 说明：dist/ 中的发布 APK、测试夹具、截图和 SHA256SUMS.txt 是刻意保留的交付物，
+# 因此这里不忽略 *.apk / dist/。中间构建产物都在 build/ 中，会被下面的规则排除。
+# ---------------------------------------------------------------------------
+
+# Gradle
+.gradle/
+**/build/
+gradle-app.setting
+!gradle/wrapper/gradle-wrapper.jar
+!gradle/wrapper/gradle-wrapper.properties
+
+# Local Android SDK path (Android Studio 会自动生成)
+local.properties
+sdk.dir
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+*.ipr
+*.iws
+captures/
+.externalNativeBuild/
+.cxx/
+.kotlin/
+*.hprof
+*.pid
+
+# 签名文件 / 密钥 / 本地凭据（绝不提交）
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+keystore.properties
+signing.properties
+.env
+.env.*
+secrets/
+
+# 仅忽略仓库根目录的临时日志；docs/evidence/ 下的历史日志证据需要提交
+/*.log
+*.log.*
+*.stackdump
+hs_err_pid*
+
+# 临时文件 / 编辑器 / 系统文件
+*.tmp
+*.bak
+*.orig
+*.rej
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE / 工具缓存
+.vscode/
+*.code-workspace
+*.eslintcache
+*.idsig

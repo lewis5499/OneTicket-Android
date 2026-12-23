@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand_teal">#0F766E</color>
+    <color name="brand_teal_dark">#115E59</color>
+    <color name="brand_mint">#CCFBF1</color>
+    <color name="brand_amber">#D97706</color>
+    <color name="surface_bg">#F4F8F7</color>
+    <color name="surface_card">#FFFFFF</color>
+    <color name="ink">#12211E</color>
+    <color name="ink_muted">#58716B</color>
+    <color name="outline_soft">#D5E2DF</color>
+    <color name="error_red">#B42318</color>
+    <color name="success_green">#067647</color>
+    <color name="hero_start">#0F766E</color>
+    <color name="hero_end">#134E4A</color>
+</resources>

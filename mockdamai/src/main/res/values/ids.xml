@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="trade_project_detail_purchase_status_bar_container_fl" type="id" />
+    <item name="tv_left_main_text" type="id" />
+    <item name="project_detail_perform_price_flowlayout" type="id" />
+    <item name="project_detail_perform_flowlayout" type="id" />
+    <item name="layout_num" type="id" />
+    <item name="img_jian" type="id" />
+    <item name="img_jia" type="id" />
+    <item name="btn_buy_view" type="id" />
+    <item name="recycler_main" type="id" />
+</resources>
