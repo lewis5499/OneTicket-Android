@@ -115,6 +115,12 @@ public final class DamaiFlowEngine {
 
     private String lastTapKey = "";
     private long lastTapAt = Long.MIN_VALUE / 2;
+    private boolean realSessionTapped = false;
+    private long realSessionTapAt = 0;
+    private boolean realTierTapped = false;
+    private long realTierTapAt = 0;
+    private long realConfirmTapAt = 0;
+    private long realOrderFirstSeenAt = 0;
 
     public DamaiFlowEngine(Config cfg, long startedAtMs) {
         this.cfg = cfg;
@@ -146,6 +152,10 @@ public final class DamaiFlowEngine {
             }
         }
 
+        if (isRealOrderPage(nodes)) {
+            resetNoTarget();
+            return handleRealOrder(nodes, now);
+        }
         boolean buyer = isBuyerPage(nodes);
         boolean sku = !buyer && isSkuPage(nodes);
         boolean detail = !buyer && !sku && isDetailPage(nodes);
@@ -223,6 +233,14 @@ public final class DamaiFlowEngine {
                     || n.idEndsWith(ID_COUNTER) || n.idEndsWith(ID_PLUS)
                     || n.idEndsWith(ID_CONFIRM) || n.idEndsWith(ID_CONFIRM_OLD)) return true;
             if (n.label().contains("购买数量")) return true;
+        }
+        return false;
+    }
+
+    private boolean isRealOrderPage(List<UiNode> nodes) {
+        for (UiNode n : nodes) {
+            if (!n.visible) continue;
+            if (n.idEndsWith("order_activity_title") && n.label().contains("确认购买")) return true;
         }
         return false;
     }
@@ -327,6 +345,7 @@ public final class DamaiFlowEngine {
     // ------------------------------------------------------------------ SKU page
 
     private Decision handleSku(List<UiNode> nodes, long now) {
+        if (hasRealSkuControls(nodes)) return handleRealSku(nodes, now);
         if (firstSkuAt == 0) firstSkuAt = now;
         if (confirmClicked && now - confirmClickedAt > 4500L) {
             return finish(Decision.action("已点击确认票档/数量，但页面未进入观演人选择，请人工核对库存、限购与页面变化"));
@@ -520,6 +539,137 @@ public final class DamaiFlowEngine {
     }
 
     // ------------------------------------------------------------------ buyer page
+
+    // ------------------------------------------------------------------ real Damai 9.x checkout
+
+    private boolean hasRealSkuControls(List<UiNode> nodes) {
+        for (UiNode n : nodes) {
+            if (!n.visible) continue;
+            if (n.idEndsWith("id_sku_bottom_bar_container")) return true;
+            // Mock/older SKU pages put the text "确定" in btn_buy_view (a Button). Real 9.x uses an
+            // unlabelled LinearLayout there, so only that shape selects the real checkout adapter.
+            if (n.idEndsWith("btn_buy_view") && n.label().isEmpty()
+                    && n.className != null && n.className.contains("LinearLayout")) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Real Damai 9.x NcovSkuActivity: a perform list (class="android.view.ViewGroup", clickable),
+     * a ticket-tier list (clickable FrameLayouts under project_detail_perform_price_flowlayout),
+     * and a self-drawn bottom confirm button (btn_buy_view, not clickable/not labelled).
+     */
+    private Decision handleRealSku(List<UiNode> nodes, long now) {
+        if (firstSkuAt == 0) firstSkuAt = now;
+        if (realConfirmTapAt > 0) {
+            if (now - realConfirmTapAt < 1300L) return Decision.wait("已点击确认选票，等待进入确认购买页");
+            return finish(Decision.action("点击选票确认后页面没有进入确认购买页，请手动核对"));
+        }
+        if (!realSessionTapped) {
+            for (UiNode n : nodes) {
+                if (!n.visible || !n.clickable || !n.hasBounds()) continue;
+                boolean underPerform = n.underId("project_detail_perform_flowlayout");
+                boolean topSessionChip = n.bottom <= 300 && n.className != null && n.className.contains("ViewGroup")
+                        && (n.right - n.left) > 300;
+                if (underPerform || topSessionChip) {
+                    realSessionTapped = true;
+                    realSessionTapAt = now;
+                    return Decision.click(n, "已选择第一个可用场次");
+                }
+            }
+            // No separate session chips on this event: go straight to tier selection.
+            realSessionTapped = true;
+        }
+        if (realSessionTapAt > 0 && now - realSessionTapAt < 350L) return Decision.wait(null);
+        if (!realTierTapped) {
+            List<UiNode> tiers = new ArrayList<>();
+            for (UiNode n : nodes) {
+                if (!n.visible || !n.clickable || !n.hasBounds()) continue;
+                boolean underPrice = n.underId("project_detail_perform_price_flowlayout");
+                int w = n.right - n.left, h = n.bottom - n.top;
+                boolean tierButton = n.className != null && n.className.contains("FrameLayout")
+                        && n.top >= 280 && n.bottom <= 1100 && w >= 120 && w <= 700 && h >= 30 && h <= 120;
+                if (underPrice || tierButton) tiers.add(n);
+            }
+            if (tiers.isEmpty()) {
+                if (now - firstSkuAt > 6000L) {
+                    return finish(Decision.action("真实选票页没有找到可点击的票档，请手动核对"));
+                }
+                return Decision.wait("正在等待真实票档列表加载");
+            }
+            tiers.sort((a, b) -> a.top != b.top ? Integer.compare(a.top, b.top) : Integer.compare(a.left, b.left));
+            if (cfg.priceIndex >= tiers.size()) {
+                return finish(Decision.action("票档序号 " + cfg.priceIndex + " 超出真实页面可选票档数量（" + tiers.size() + " 个）"));
+            }
+            UiNode target = tiers.get(cfg.priceIndex);
+            realTierTapped = true;
+            realTierTapAt = now;
+            return Decision.click(target, "已选择第 " + (cfg.priceIndex + 1) + " 个票档（序号 " + cfg.priceIndex + "）");
+        }
+        if (realTierTapAt > 0 && now - realTierTapAt < 450L) return Decision.wait(null);
+        UiNode buy = null;
+        for (UiNode n : nodes) {
+            if (n.visible && n.idEndsWith("btn_buy_view") && n.hasBounds()) { buy = n; break; }
+        }
+        if (buy == null) {
+            if (now - firstSkuAt > 6000L) return finish(Decision.action("真实选票页没有找到底部确认按钮，请手动核对"));
+            return Decision.wait("正在等待选票确认按钮");
+        }
+        realConfirmTapAt = now;
+        return Decision.click(buy, "已点击确认，等待进入确认购买页");
+    }
+
+    private Decision handleRealOrder(List<UiNode> nodes, long now) {
+        if (realOrderFirstSeenAt == 0) realOrderFirstSeenAt = now;
+        boolean allViewersSelected = true;
+        StringBuilder selectedNames = new StringBuilder();
+        for (String viewer : cfg.viewers) {
+            UiNode nameNode = null;
+            for (UiNode n : nodes) {
+                if (!n.visible || !n.hasBounds() || !n.idEndsWith("text_name")) continue;
+                if (n.label().equals(viewer) || n.label().contains(viewer)) { nameNode = n; break; }
+            }
+            if (nameNode == null) {
+                if (now - realOrderFirstSeenAt > 3000L) {
+                    return finish(Decision.action("确认购买页没有找到预选观演人「" + viewer + "」，请核对观演人姓名后重新开始"));
+                }
+                return Decision.wait("正在等待确认购买页的观演人信息");
+            }
+            if (selectedNames.length() > 0) selectedNames.append("、");
+            selectedNames.append(viewer);
+            UiNode box = null;
+            for (UiNode n : nodes) {
+                if (!n.visible || !n.hasBounds()) continue;
+                String cid = n.shortId();
+                if (!cid.equals("checkbox") && !(n.className != null && n.className.contains("CheckBox"))) continue;
+                int cy = n.centerY();
+                if (cy >= nameNode.top - 20 && cy <= nameNode.bottom + 20) { box = n; break; }
+            }
+            if (box != null && box.checked) continue;
+            allViewersSelected = false;
+            if (box == null && now - realOrderFirstSeenAt > 3000L) {
+                return finish(Decision.action("确认购买页没有找到观演人「" + viewer + "」的勾选框，请手动核对"));
+            }
+            if (box != null && canTap("real_viewer:" + viewer, now, 500L)) {
+                return Decision.click(box, "已勾选观演人：" + viewer);
+            }
+        }
+        if (!allViewersSelected) return Decision.wait("正在等待勾选观演人");
+        UiNode submit = findSubmitButton(nodes);
+        if (submit == null) {
+            if (now - realOrderFirstSeenAt > 4000L) {
+                return finish(Decision.action("已进入确认购买页，但没有找到“立即提交”按钮，请手动核对"));
+            }
+            return Decision.wait("已进入确认购买页，等待提交按钮");
+        }
+        if (!cfg.autoSubmit) {
+            return finish(Decision.action("已进入真实确认购买页，已勾选观演人「" + selectedNames + "」；自动提交订单已关闭，请核对后手动点击“立即提交”"));
+        }
+        if (!submit.enabled) return Decision.wait("确认购买页的“立即提交”暂不可用");
+        if (!canTap("real_submit", now, 2000L)) return Decision.wait(null);
+        submitClickIssued = true;
+        return Decision.click(submit, "正在提交订单（仅点击一次）");
+    }
 
     private Decision handleBuyer(List<UiNode> nodes, long now) {
         if (buyerFirstSeenAt == 0) buyerFirstSeenAt = now;

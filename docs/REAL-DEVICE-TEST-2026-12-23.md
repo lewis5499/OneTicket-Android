@@ -90,3 +90,12 @@
 - 已实现应用端 reverse TCP 桥（InputBridgeServer，端口 18946）和 PC 伴生脚本 scripts/adb_input_bridge.py；token 通过应用外部文件目录交换，避免 logcat 被清空后失联。
 - 但真机联调发现连接在握手后很快被关闭，DEBUG_TAP 在发送时读到 bridge 未连接，未能成功把 tap 命令送到 PC；因此 ADB 输入桥尚不可用，未通过真实点击验证。
 - 根因待继续排查（adb reverse 连接稳定性 / 应用端连接生命周期 / 脚本收发）。真实大麦入口仍需人工点击或修复该桥。
+
+## 真机成功实测（2026-12-23 13:53-13:55）
+- 安装并启动 Shizuku 13.6（服务版本 13.5，通过其内置 libshizuku.so 由 adb shell 启动）；OneTicket debug 已在清单声明 ShizukuProvider 和 moe.shizuku.manager.permission.API_V23，并在真机上授权 Shizuku（始终允许）。
+- ShizukuBridge 使用 IShizukuService.newProcess 以 shell UID 执行 input tap/input swipe；真机 DEBUG_TAP 日志 `shizuku=true`，成功点开真实大麦详情页底部自绘“立即购票”按钮（之前无障碍手势与 adb reverse 桥均不能）。
+- 已按真实 NcovSkuActivity 实测节点补全状态机：`project_detail_perform_flowlayout` 的场次项（clickable ViewGroup）、`project_detail_perform_price_flowlayout` 的票档项（clickable FrameLayout，按上/左几何排序）、`btn_buy_view`（无文字 LinearLayout）确认按钮。
+- 已按真实 DmOrderActivity 实测节点补全观演人勾选：`text_name` 行与同一水平范围的 `checkbox`（CheckBox，checked 属性），逐位勾选配置的观演人；`立即提交`（TextView clickable）为提交按钮。自动提交关闭时在提交前停手并提示。
+- 端到端真机结果（自动提交关闭，未下单、未付款）：从真实大麦首页→Livehouse→永彬北京站详情→立即购票→真实 NcovSku 选择场次/第1票档→确定→真实 DmOrder 确认购买页，自动勾选了观演人（截图显示橙色对勾），OneTicket 显示“已进入真实确认购买页，已勾选观演人…；自动提交订单已关闭，请核对后手动点击‘立即提交’”。日志见本地 real-damai-test/real-run3*.png/.xml。
+- 自动提交开启时的真实“立即提交”点击未执行（避免产生真实待支付订单）；只在 mock 流程验证过单次提交。真实滑块仍未复测（风控会话已信任），但 Shizuku 的 input swipe 已接入滑动优先路径。
+- 单测：30/30 通过；debug APK 构建成功。

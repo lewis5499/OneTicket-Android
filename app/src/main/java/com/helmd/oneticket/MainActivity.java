@@ -43,6 +43,7 @@ import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.textfield.TextInputLayout;
 import com.helmd.oneticket.automation.AppAutomationCoordinator;
 import com.helmd.oneticket.automation.DamaiAccessibilityService;
+import com.helmd.oneticket.automation.ShizukuBridge;
 import com.helmd.oneticket.core.BiliSignals;
 import com.helmd.oneticket.core.Catalog;
 import com.helmd.oneticket.core.ClockSync;
@@ -341,6 +342,7 @@ public class MainActivity extends AppCompatActivity {
 
     @Override protected void onResume() {
         super.onResume();
+        ShizukuBridge.ensurePermission();
         BiliSignals.onVisibilityChange();
         refreshTools();
     }
