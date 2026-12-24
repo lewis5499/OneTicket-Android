@@ -40,7 +40,7 @@ public final class TaskControl implements TaskContext {
         listener.onLog(level, message);
     }
 
-    @Override public void progress(String status, String message, int attempt, String orderUrl) {
+    @Override public synchronized void progress(String status, String message, int attempt, String orderUrl) {
         if (finished) return;
         TaskSnapshot s = new TaskSnapshot();
         s.taskId = taskId;
@@ -58,16 +58,16 @@ public final class TaskControl implements TaskContext {
 
     @Override public void sleep(long ms) throws InterruptedException {
         if (ms <= 0) return;
-        long end = System.currentTimeMillis() + ms;
+        long end = ClockSync.elapsedMs() + ms;
         while (!cancelled.get()) {
-            long remaining = end - System.currentTimeMillis();
+            long remaining = end - ClockSync.elapsedMs();
             if (remaining <= 0) return;
             Thread.sleep(Math.min(100L, remaining));
         }
         throw new InterruptedException("cancelled");
     }
 
-    @Override public void finish(Outcome outcome) {
+    @Override public synchronized void finish(Outcome outcome) {
         if (finished) return;
         finished = true;
         TaskSnapshot s = new TaskSnapshot();

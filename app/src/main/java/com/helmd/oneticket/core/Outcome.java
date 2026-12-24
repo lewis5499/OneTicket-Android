@@ -1,6 +1,7 @@
 package com.helmd.oneticket.core;
 
 public final class Outcome {
+    public static final String READY = "READY";
     public static final String WAITING = "WAITING";
     public static final String RUNNING = "RUNNING";
     public static final String SUCCEEDED = "SUCCEEDED";

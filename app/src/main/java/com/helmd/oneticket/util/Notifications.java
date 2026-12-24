@@ -65,13 +65,14 @@ public final class Notifications {
 
     public static Notification buildOngoing(Context c, TaskSnapshot s) {
         ensureChannels(c);
-        Intent stop = new Intent(c, TicketTaskService.class).setAction(TicketTaskService.ACTION_STOP);
-        PendingIntent stopPi = PendingIntent.getService(c, 20, stop, pendingFlags());
+        Intent stop = new Intent(c, TicketTaskService.class).setAction(TicketTaskService.ACTION_STOP)
+                .putExtra(com.helmd.oneticket.core.RunPlan.EXTRA_ID, s.taskId);
+        PendingIntent stopPi = PendingIntent.getService(c, s.taskId.hashCode(), stop, pendingFlags());
         NotificationCompat.Builder b = new NotificationCompat.Builder(c, CHANNEL_TASK)
+                .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
                 .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle("OneTicket · " + s.statusLabel())
-                .setContentText(s.message == null || s.message.isEmpty() ? s.title : s.message)
-                .setStyle(new NotificationCompat.BigTextStyle().bigText(s.message == null ? "" : s.message))
+                .setContentText(com.helmd.oneticket.core.TaskRepository.redact(s.message))
                 .setContentIntent(openApp(c))
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
@@ -84,11 +85,13 @@ public final class Notifications {
 
     public static void notifyAlert(Context c, String title, String text, String url) {
         try {
+            text = com.helmd.oneticket.core.TaskRepository.redact(text);
             ensureChannels(c);
             NotificationManagerCompat nm = NotificationManagerCompat.from(c);
             if (!nm.areNotificationsEnabled()) return;
             NotificationCompat.Builder b = new NotificationCompat.Builder(c, CHANNEL_ALERT)
-                    .setSmallIcon(R.drawable.ic_notification)
+                    .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                .setSmallIcon(R.drawable.ic_notification)
                     .setContentTitle(title)
                     .setContentText(text)
                     .setStyle(new NotificationCompat.BigTextStyle().bigText(text))

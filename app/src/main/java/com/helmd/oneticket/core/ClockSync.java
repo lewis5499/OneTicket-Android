@@ -4,6 +4,7 @@ import org.json.JSONObject;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.concurrent.*;
 
 /**
  * Monotonic-anchored clock. offset = server time - local time.
@@ -27,10 +28,31 @@ public final class ClockSync {
         }
     }
 
-    private static volatile long offsetMs = 0;
-    private static volatile Sample lastSample = null;
-    private static long anchorEpoch = System.currentTimeMillis();
-    private static long anchorNano = System.nanoTime();
+    public interface Ticker { long readMs(); }
+    private static volatile Ticker ticker = () -> System.nanoTime() / 1_000_000L;
+    private static final ExecutorService worker = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "OneTicket-clock");
+        t.setDaemon(true);
+        return t;
+    });
+    private static final class Anchor {
+        final long epoch, elapsed, offset;
+        final Sample sample;
+        Anchor(long offset, Sample sample) {
+            this.epoch = System.currentTimeMillis();
+            this.elapsed = elapsedMs();
+            this.offset = offset;
+            this.sample = sample;
+        }
+    }
+    private static volatile Anchor anchor = new Anchor(0, null);
+
+    /** Set once at application startup. Android elapsedRealtime includes device sleep. */
+    public static void init(Ticker clock) {
+        ticker = clock;
+        anchor = new Anchor(0, null);
+    }
+    public static long elapsedMs() { return ticker.readMs(); }
 
     private ClockSync() {}
 
@@ -43,34 +65,36 @@ public final class ClockSync {
     }
 
     /** Local wall clock protected against manual clock jumps within a process. */
-    public static synchronized long localNowMs() {
-        long elapsed = (System.nanoTime() - anchorNano) / 1_000_000L;
-        return anchorEpoch + elapsed;
+    public static long localNowMs() {
+        Anchor a = anchor;
+        return a.epoch + (elapsedMs() - a.elapsed);
     }
 
     public static long nowMs() {
-        return localNowMs() + offsetMs;
+        Anchor a = anchor;
+        return a.epoch + (elapsedMs() - a.elapsed) + a.offset;
     }
 
-    public static long offsetMs() {
-        return offsetMs;
-    }
+    public static long offsetMs() { return anchor.offset; }
+    public static Sample lastSample() { return anchor.sample; }
+    public static Sample sync() throws TicketException { return calibrate(false, 6500L); }
+    public static Sample syncFast() throws TicketException { return calibrate(true, 1800L); }
 
-    public static Sample lastSample() {
-        return lastSample;
-    }
-
-    /** Network calibration. Safe to call from a worker thread. */
-    public static synchronized Sample sync() throws TicketException {
-        return syncInternal(3, false);
-    }
-
-    /**
-     * Deadline-bounded calibration for the last seconds before on-sale: one sample per endpoint
-     * with 1.2s connect / 1.5s read timeouts (worst case < 3s), keeping the pre-warm window intact.
-     */
-    public static synchronized Sample syncFast() throws TicketException {
-        return syncInternal(1, true);
+    // Only the waiting caller can publish a result. A blocked DNS lookup or a late response
+    // cannot move the task clock after the deadline or after cancellation.
+    private static Sample calibrate(boolean fast, long timeout) throws TicketException {
+        Future<Sample> request = worker.submit(() -> syncInternal(fast ? 1 : 3, fast));
+        try {
+            Sample s = request.get(timeout, TimeUnit.MILLISECONDS);
+            if (s.uncertaintyMs > 500L)
+                throw new TicketException(TicketException.Kind.TRANSIENT, "时间源精度不足，保留原修正值");
+            anchor = new Anchor(s.offsetMs, s);
+            return s;
+        } catch (ExecutionException | TimeoutException | InterruptedException e) {
+            request.cancel(true);
+            if (e instanceof InterruptedException) Thread.currentThread().interrupt();
+            throw new TicketException(TicketException.Kind.TRANSIENT, "校时未完成，已保留原修正值");
+        }
     }
 
     private static Sample syncInternal(int samplesPerEndpoint, boolean fast) throws TicketException {
@@ -80,14 +104,14 @@ public final class ClockSync {
         };
         long[] scales = {1L, 1000L};
         String[] sources = {"淘宝公共时间", "Bilibili 公共时间"};
-        boolean any = false;
         TicketException lastError = null;
 
         for (int u = 0; u < urls.length; u++) {
             Sample best = null;
             for (int i = 0; i < samplesPerEndpoint; i++) {
+                if (Thread.currentThread().isInterrupted()) throw new TicketException(TicketException.Kind.TRANSIENT, "校时已取消");
                 long sent = System.currentTimeMillis();
-                long sentNano = System.nanoTime();
+                long sentElapsed = elapsedMs();
                 String url = urls[u] + (urls[u].contains("?") ? "&" : "?") + "_=" + sent;
                 Map<String, String> headers = new LinkedHashMap<>();
                 headers.put("Cache-Control", "no-cache, no-store");
@@ -95,7 +119,7 @@ public final class ClockSync {
                     JSONObject response = fast
                             ? HttpClient.getJson(url, headers, 1200, 1500)
                             : HttpClient.getJson(url, headers);
-                    long rtt = Math.max(0L, (System.nanoTime() - sentNano) / 1_000_000L);
+                    long rtt = Math.max(0L, elapsedMs() - sentElapsed);
                     long raw;
                     if (u == 0) {
                         raw = response.optJSONObject("data") == null ? 0 : response.optJSONObject("data").optLong("t", 0);
@@ -113,31 +137,13 @@ public final class ClockSync {
                     if (best == null) break;
                 }
             }
-            if (best != null) {
-                Sample b = best;
-                if (b.rttMs <= 20000L) {
-                    offsetMs = b.offsetMs;
-                    lastSample = b;
-                    anchorEpoch = System.currentTimeMillis();
-                    anchorNano = System.nanoTime();
-                    any = true;
-                    break;
-                }
-            }
+            if (best != null) return best;
         }
-        if (!any) {
-            if (lastError != null) throw lastError;
-            throw new TicketException(TicketException.Kind.TRANSIENT, "公共时间接口暂不可用，已保留原修正值");
-        }
-        return lastSample;
+        if (lastError != null) throw lastError;
+        throw new TicketException(TicketException.Kind.TRANSIENT, "公共时间接口暂不可用，已保留原修正值");
     }
 
-    public static synchronized void setOffsetForTest(long offset) {
-        anchorEpoch = System.currentTimeMillis();
-        anchorNano = System.nanoTime();
-        offsetMs = offset;
-        lastSample = null;
-    }
+    public static void setOffsetForTest(long offset) { anchor = new Anchor(offset, null); }
 
     /** Interruptible wait with a tight final approach for scheduled starts. Returns true if target reached. */
     public static boolean awaitTarget(long targetEpochMs, long startAtMs, long timeoutMs) throws InterruptedException {

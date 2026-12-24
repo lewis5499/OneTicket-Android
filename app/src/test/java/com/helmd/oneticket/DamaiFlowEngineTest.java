@@ -26,7 +26,7 @@ public class DamaiFlowEngineTest {
 
     private static DamaiFlowEngine.Config cfg(int count, boolean autoSubmit, int priceIdx) {
         DamaiFlowEngine.Config c = new DamaiFlowEngine.Config();
-        c.count = count; c.autoSubmit = autoSubmit; c.priceIndex = priceIdx;
+        c.count = count; c.autoSubmit = autoSubmit; c.priceIndex = priceIdx; c.autoPick = false;
         c.viewers.add("张三");
         if (count >= 2) c.viewers.add("李四");
         return c;
@@ -65,13 +65,16 @@ public class DamaiFlowEngineTest {
     @Test public void clicksEntryThenPriceThenWaitsForStaleQuantityUpdate() {
         DamaiFlowEngine e = new DamaiFlowEngine(cfg(2, false, 1), 0);
         Decision d0 = e.evaluate(detail("立即购买"), 1000);
+        e.onTapResult(true);
         assertEquals(DecisionType.CLICK, d0.type);
 
         Decision d1 = e.evaluate(sku(false, "1", true), 1500);
+        e.onTapResult(true);
         assertEquals(DecisionType.CLICK, d1.type);
         assertTrue(d1.message.contains("序号 1"));
 
         Decision d2 = e.evaluate(sku(true, "1", true), 1800);
+        e.onTapResult(true);
         assertEquals(DecisionType.CLICK, d2.type);
         assertTrue(d2.message.contains("1 → 2"));
 
@@ -87,7 +90,9 @@ public class DamaiFlowEngineTest {
     @Test public void buyersSelectedInOrderAndAutoSubmitIsOffByDefaultInTestConfig() {
         DamaiFlowEngine e = new DamaiFlowEngine(cfg(2, false, 1), 0);
         e.evaluate(detail("立即购买"), 1000);
+        e.onTapResult(true);
         e.evaluate(sku(true, "2", true), 1500);
+        e.onTapResult(true);
         List<UiNode> buyer = new ArrayList<>();
         buyer.add(n("recycler_main", "", "androidx.recyclerview.widget.RecyclerView", false, 20, 400, 1060, 1800));
         UiNode a = n("tv_a", "张三", "android.widget.TextView", false, 100, 500, 500, 560); buyer.add(a);
@@ -96,57 +101,43 @@ public class DamaiFlowEngineTest {
 
         Decision c1 = e.evaluate(buyer, 2000);
         assertEquals(DecisionType.CLICK, c1.type);
-        assertTrue(c1.message.contains("张三"));
+        assertSame(a, c1.node);
+        e.onTapResult(c1.sequence, true);
         a.selected = true;
         Decision c2 = e.evaluate(buyer, 2300);
         assertEquals(DecisionType.CLICK, c2.type);
-        assertTrue(c2.message.contains("李四"));
+        assertSame(b, c2.node);
+        e.onTapResult(c2.sequence, true);
         b.selected = true;
         Decision stop = e.evaluate(buyer, 2600);
         assertEquals(DecisionType.ACTION_REQUIRED, stop.type);
-        assertTrue(stop.message.contains("停止在提交前"));
+        assertTrue(stop.ready);
         // Terminal decision is sticky: a late duplicate UI snapshot cannot trigger a submit.
         assertEquals(DecisionType.ACTION_REQUIRED, e.evaluate(buyer, 5000).type);
     }
 
     @Test public void autoSubmitTrueClicksSubmitExactlyOnce() {
-        DamaiFlowEngine e = new DamaiFlowEngine(cfg(1, true, 0), 0);
-        e.evaluate(detail("立即购买"), 1000);
-        e.evaluate(sku(true, "1", true), 1500);
-        List<UiNode> buyer = new ArrayList<>();
-        buyer.add(n("tv_a", "张三", "android.widget.TextView", false, 100, 500, 500, 560));
-        buyer.add(n("btn_sub", "提交订单", "android.widget.Button", true, 40, 2120, 1040, 2250));
-        Decision first = e.evaluate(buyer, 2000);
-        assertEquals(DecisionType.CLICK, first.type);
-        // Simulate selected state on the next snapshot.
-        buyer.get(0).selected = true;
-        Decision submitClick = e.evaluate(buyer, 2300);
-        assertEquals(DecisionType.CLICK, submitClick.type);
-        assertTrue(submitClick.message.contains("正在提交订单"));
-        Decision second = e.evaluate(buyer, 2450);
-        assertEquals(DecisionType.SUCCEEDED, second.type);
+        DamaiFlowEngine e = new DamaiFlowEngine(DamaiSafetyReviewTest.cfg(true, "张三"), 0);
+        List<UiNode> buyer = DamaiSafetyReviewTest.order("张三");
+        Decision submit = e.evaluate(buyer, 2300);
+        assertEquals(DamaiFlowEngine.Step.SUBMIT, submit.step);
+        e.onTapResult(submit.sequence, true);
+        assertEquals(DecisionType.WAIT, e.evaluate(buyer, 2450).type);
+        List<UiNode> payment = new ArrayList<>();
+        payment.add(n("pay", "收银台", "android.widget.TextView", false, 40, 20, 1040, 250));
+        assertEquals(DecisionType.SUCCEEDED, e.evaluate(payment, 3000).type);
         assertEquals(DecisionType.SUCCEEDED, e.evaluate(buyer, 9000).type);
     }
 
-    @Test public void submitTapIsRetriedOnlyWhenGestureWasNotDelivered() {
-        DamaiFlowEngine e = new DamaiFlowEngine(cfg(1, true, 0), 0);
-        e.evaluate(detail("立即购买"), 100);
-        e.evaluate(sku(true, "1", true), 200);
-        List<UiNode> buyer = new ArrayList<>();
-        UiNode viewer = n("tv_a", "张三", "android.widget.TextView", false, 100, 500, 500, 560);
-        buyer.add(viewer);
-        buyer.add(n("btn_sub", "提交订单", "android.widget.Button", true, 40, 2120, 1040, 2250));
-        e.evaluate(buyer, 1000);
-        viewer.selected = true;
-        Decision firstTap = e.evaluate(buyer, 1400);
-        assertEquals(DecisionType.CLICK, firstTap.type);
-        // dispatchGesture refused to queue the tap: engine may try again, then must stop after a delivered tap.
-        e.onTapResult(false);
-        Decision retryTap = e.evaluate(buyer, 1600);
-        assertEquals(DecisionType.CLICK, retryTap.type);
-        e.onTapResult(true);
-        assertEquals(DecisionType.SUCCEEDED, e.evaluate(buyer, 1750).type);
-        assertEquals(DecisionType.SUCCEEDED, e.evaluate(buyer, 5000).type);
+    @Test public void rejectedSubmissionNeverRetriesOrReportsSuccess() {
+        DamaiFlowEngine e = new DamaiFlowEngine(DamaiSafetyReviewTest.cfg(true, "张三"), 0);
+        List<UiNode> page = DamaiSafetyReviewTest.order("张三");
+        Decision first = e.evaluate(page, 1400);
+        assertEquals(DamaiFlowEngine.Step.SUBMIT, first.step);
+        e.onTapResult(first.sequence, false);
+        assertEquals(DecisionType.ACTION_REQUIRED, e.evaluate(page, 1600).type);
+        e.onTapResult(first.sequence, true);
+        assertEquals(DecisionType.ACTION_REQUIRED, e.evaluate(page, 5000).type);
     }
 
     @Test public void verificationAndPresaleAndOutOfRangeStopSafely() {
@@ -161,6 +152,7 @@ public class DamaiFlowEngineTest {
 
         DamaiFlowEngine range = new DamaiFlowEngine(cfg(1, true, 9), 0);
         range.evaluate(detail("立即购买"), 100);
+        range.onTapResult(true);
         Decision out = range.evaluate(sku(false, "1", true), 200);
         assertEquals(DecisionType.ACTION_REQUIRED, out.type);
         assertTrue(out.message.contains("超出"));
@@ -169,6 +161,7 @@ public class DamaiFlowEngineTest {
     @Test public void selectedPriceIsRecognizedWithoutClickingAgain() {
         DamaiFlowEngine e = new DamaiFlowEngine(cfg(1, true, 1), 0);
         e.evaluate(detail("立即购买"), 100);
+        e.onTapResult(true);
         Decision d = e.evaluate(sku(true, "1", true), 200);
         // Already selected price + count already 1 -> goes directly to the confirm button.
         assertEquals(DecisionType.CLICK, d.type);
@@ -178,7 +171,9 @@ public class DamaiFlowEngineTest {
     @Test public void viewerRowWithMaskedIdentityIsMatchedUniquely() {
         DamaiFlowEngine e = new DamaiFlowEngine(cfg(2, false, 1), 0);
         e.evaluate(detail("立即购买"), 100);
+        e.onTapResult(true);
         e.evaluate(sku(true, "2", true), 200);
+        e.onTapResult(true);
         List<UiNode> buyer = new ArrayList<>();
         buyer.add(n("recycler_main", "", "androidx.recyclerview.widget.RecyclerView", false, 20, 400, 1060, 1800));
         buyer.add(n("tv_row", "张三  ·  身份证 3301********0001", "android.widget.TextView", true, 100, 500, 1000, 580));
@@ -186,12 +181,13 @@ public class DamaiFlowEngineTest {
         buyer.add(n("btn_sub", "提交订单", "android.widget.Button", true, 40, 2120, 1040, 2250));
         Decision d = e.evaluate(buyer, 1000);
         assertEquals(DecisionType.CLICK, d.type);
-        assertTrue(d.message.contains("张三"));
+        assertSame(buyer.get(1), d.node);
     }
 
     @Test public void labelledPriceLeavesAreUsedWhenClickableFramesAreNotExposed() {
         DamaiFlowEngine e = new DamaiFlowEngine(cfg(1, false, 1), 0);
         e.evaluate(detail("立即购买"), 100);
+        e.onTapResult(true);
         List<UiNode> nodes = new ArrayList<>();
         UiNode box = n("project_detail_perform_price_flowlayout", "", "android.widget.LinearLayout", false, 30, 900, 1050, 1100);
         nodes.add(box);
@@ -216,5 +212,27 @@ public class DamaiFlowEngineTest {
         assertNotNull(d.node);
         assertEquals("立即购买", d.node.label());
         assertTrue(d.node.idEndsWith("tv_left_main_text"));
+    }
+
+    @Test public void customEntryCanBeOpenedByUserWithoutAutomaticRetry() {
+        DamaiFlowEngine e = new DamaiFlowEngine(cfg(1, false, 1), 0);
+        Decision entry = e.evaluate(detail("立即购买"), 100);
+        e.onTapResult(entry.sequence, false);
+        Decision manual = e.evaluate(detail("立即购买"), 110);
+        assertEquals(DecisionType.WAIT, manual.type);
+        assertTrue(manual.message.contains("本人点击"));
+        List<UiNode> page = sku(true, "1", true);
+        page.get(page.size()-1).text = "";
+        assertEquals(DecisionType.WAIT, e.evaluate(page, 700).type);
+        assertTrue(e.evaluate(page, 800).message.contains("暂勿提交"));
+        assertTrue(e.evaluate(DamaiSafetyReviewTest.order("张三"), 1400).ready);
+    }
+
+    @Test public void acceptedEntryWithoutEffectDoesNotReceiveDuplicateTap() {
+        DamaiFlowEngine e = new DamaiFlowEngine(cfg(1, false, 1), 0);
+        Decision first = e.evaluate(detail("立即购买"), 50);
+        e.onTapResult(first.sequence, true);
+        assertEquals(DecisionType.WAIT, e.evaluate(detail("立即购买"), 2000).type);
+        assertEquals(DecisionType.ACTION_REQUIRED, e.evaluate(detail("立即购买"), 35000).type);
     }
 }

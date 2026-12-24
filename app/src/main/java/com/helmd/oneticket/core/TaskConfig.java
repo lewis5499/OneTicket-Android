@@ -38,7 +38,10 @@ public class TaskConfig {
     public int monitorIntervalSec = 30;
     public int monitorMaxAttempts = 0;
     public long monitorEndAt = 0;
-    public boolean autoSubmit = true;
+    public boolean autoSubmit = false;
+    public String appEvent = "";
+    public String appDay = "";
+    public long appBudgetYuan = 0;
     public String appCity = "";
     public String appDateText = "";
     public int appPriceIndex = 0;
@@ -88,7 +91,10 @@ public class TaskConfig {
             c.monitorIntervalSec = o.optInt("monitorIntervalSec", 30);
             c.monitorMaxAttempts = o.optInt("monitorMaxAttempts", 0);
             c.monitorEndAt = o.optLong("monitorEndAt", 0);
-            c.autoSubmit = o.optBoolean("autoSubmit", true);
+            c.autoSubmit = o.optInt("schema", 0) >= 2 && o.optBoolean("autoSubmit", false);
+            c.appEvent = o.optString("appEvent", "");
+            c.appDay = o.optString("appDay", "");
+            c.appBudgetYuan = o.optLong("appBudgetYuan", 0);
             c.appCity = o.optString("appCity", "");
             c.appDateText = o.optString("appDateText", "");
             c.appPriceIndex = o.optInt("appPriceIndex", 0);
@@ -139,6 +145,10 @@ public class TaskConfig {
             o.put("monitorIntervalSec", monitorIntervalSec);
             o.put("monitorMaxAttempts", monitorMaxAttempts);
             o.put("monitorEndAt", monitorEndAt);
+            o.put("schema", 2);
+            o.put("appEvent", appEvent);
+            o.put("appDay", appDay);
+            o.put("appBudgetYuan", appBudgetYuan);
             o.put("autoSubmit", autoSubmit);
             o.put("appCity", appCity);
             o.put("appDateText", appDateText);
@@ -197,7 +207,7 @@ public class TaskConfig {
     public String channelName() {
         if ("bilibili".equals(platform) && "monitor".equals(mode)) return "哔哩哔哩会员购 · 余票监控";
         if ("dm".equals(platform)) return "大麦网页版 · 余票监控";
-        if ("damai_app".equals(platform)) return "大麦 App";
+        if ("damai_app".equals(platform)) return appEvent.isEmpty() ? "大麦 App" : appEvent;
         if ("maoyan".equals(platform)) return "猫眼 · 余票监控";
         if ("fenwandao".equals(platform)) return "纷玩岛 · 余票监控";
         if ("piaoxingqiu".equals(platform)) return "票星球 · 余票监控";
@@ -206,7 +216,7 @@ public class TaskConfig {
     }
 
     public String summaryTitle() {
-        if ("damai_app".equals(platform)) return "大麦 App";
+        if ("damai_app".equals(platform)) return appEvent.isEmpty() ? "大麦 App" : appEvent;
         String target = JsonExt.firstNonEmpty(projectName, "");
         if (target.isEmpty()) return channelName();
         StringBuilder sb = new StringBuilder(target);
@@ -217,13 +227,16 @@ public class TaskConfig {
 
     public String summaryDetail() {
         if ("damai_app".equals(platform)) {
-            String viewers = appViewers.trim().isEmpty() ? "使用大麦已选的观演人" : appViewers.replace(",", "、").replace("，", "、");
+            String viewers = appViewers.trim().isEmpty() ? "使用大麦已选的观演人" : "已指定 " + TaskValidator.appViewers(appViewers).size() + " 位";
             StringBuilder sb = new StringBuilder();
             sb.append("观演人：").append(viewers);
             sb.append("\n共 ").append(Math.max(1, count)).append(" 张 · ");
-            if (appAutoPick) sb.append("场次和票档自动识别");
+            if (!appDay.isEmpty()) sb.append(appDay).append(" · ");
+            if (!appDateText.isEmpty()) sb.append(appDateText).append(" · ");
+            if (!appPriceText.isEmpty()) sb.append("票档 ").append(appPriceText);
+            else if (appAutoPick) sb.append("沿用已选或唯一可用项");
             else sb.append("票档序号 ").append(appPriceIndex);
-            if (!appAutoPick && !appPriceText.isEmpty()) sb.append("（").append(appPriceText).append("）");
+            if (appBudgetYuan > 0) sb.append(" · 总额上限 ").append(appBudgetYuan).append(" 元");
             sb.append(" · 自动提交订单：").append(autoSubmit ? "开启" : "关闭");
             if (startAt > 0) sb.append("\n开售时间：").append(shortTime(startAt));
             return sb.toString();

@@ -6,12 +6,23 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Pattern;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /** In-process single source of truth for UI and foreground service. */
 public final class TaskRepository implements TaskListener {
     public static final TaskRepository INSTANCE = new TaskRepository();
     private static final int MAX_LOGS = 500;
+    private static final Pattern SECRET = Pattern.compile(
+            "(?i)(?:cookie|authorization|token|sessdata|bili_jct|_m_h5_tk|personal_id|姓名|联系人|观演人姓名)[\\s\\x22]*[:=：].*");
+    private static final Pattern PERSONAL_NUMBER = Pattern.compile("(?<![0-9])[0-9]{10,18}[Xx]?(?![0-9])");
+    public static String redact(String raw) {
+        if (raw == null) return "";
+        String clean = raw.replace('\r', ' ').replace('\n', ' ');
+        clean = SECRET.matcher(clean).replaceAll("[已隐藏敏感内容]");
+        clean = PERSONAL_NUMBER.matcher(clean).replaceAll("[已隐藏号码]");
+        return clean.length() > 400 ? clean.substring(0, 400) + "…" : clean;
+    }
 
     private volatile TaskSnapshot current = new TaskSnapshot();
     private final ArrayDeque<String> logs = new ArrayDeque<>();
@@ -42,6 +53,7 @@ public final class TaskRepository implements TaskListener {
     }
 
     @Override public void onLog(String level, String message) {
+        message = redact(message);
         String line;
         synchronized (this) {
             line = fmt.format(new Date()) + " [" + level + "] " + message;

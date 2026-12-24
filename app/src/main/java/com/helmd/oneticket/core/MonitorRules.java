@@ -12,6 +12,10 @@ import java.util.List;
  * ticket_platforms.rs. Every rule requires positive evidence before returning AVAILABLE.
  */
 public final class MonitorRules {
+    public static boolean canRetry(TicketException.Kind kind) {
+        return kind == TicketException.Kind.TRANSIENT;
+    }
+
     public enum StockState { AVAILABLE, UNAVAILABLE, UNKNOWN }
 
     public static final class PxqResult {

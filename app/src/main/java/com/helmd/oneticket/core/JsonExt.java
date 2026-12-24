@@ -95,7 +95,7 @@ public final class JsonExt {
             if (v instanceof Boolean) return (Boolean) v;
             if (v instanceof Number) return ((Number) v).intValue() != 0;
             if (v instanceof String) {
-                String s = ((String) v).trim().toLowerCase();
+                String s = ((String) v).trim().toLowerCase(java.util.Locale.ROOT);
                 if (s.equals("true") || s.equals("1")) return true;
                 if (s.equals("false") || s.equals("0")) return false;
             }

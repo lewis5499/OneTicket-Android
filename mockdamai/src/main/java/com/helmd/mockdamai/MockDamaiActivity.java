@@ -15,11 +15,7 @@ import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * TEST FIXTURE ONLY. A tiny fake "cn.damai" app that reproduces the relevant view-id and
- * text structure so OneTicket's real AccessibilityService can be exercised end to end on an
- * emulator without touching the real ticketing app or any account.
- */
+/** Offline UI fixture. Installed under its own package, never over the official app. */
 public class MockDamaiActivity extends Activity {
     private static final String TAG = "MockDamai";
     private int ticketCount = 1;

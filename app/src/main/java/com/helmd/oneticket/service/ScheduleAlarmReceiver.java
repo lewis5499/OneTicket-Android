@@ -6,24 +6,31 @@ import android.content.Intent;
 
 import androidx.core.content.ContextCompat;
 
+import com.helmd.oneticket.core.ClockSync;
 import com.helmd.oneticket.core.ConfigStore;
-import com.helmd.oneticket.core.TaskConfig;
+import com.helmd.oneticket.core.RunPlan;
+import com.helmd.oneticket.core.TaskRepository;
+import com.helmd.oneticket.util.Notifications;
 
-/** Exact-alarm backup: starts the foreground service if the process was not already waiting. */
-public class ScheduleAlarmReceiver extends BroadcastReceiver {
+/** Ignore stale alarms, including pre-migration alarms without a matching plan id. */
+public final class ScheduleAlarmReceiver extends BroadcastReceiver {
     public static final String ACTION_FIRE = "com.helmd.oneticket.action.SCHEDULE_FIRE";
 
-    @Override
-    public void onReceive(Context context, Intent intent) {
+    @Override public void onReceive(Context context, Intent intent) {
         if (intent == null || !ACTION_FIRE.equals(intent.getAction())) return;
-        TaskConfig cfg = ConfigStore.load(context);
-        if (cfg.startAt <= 0) return;
-        long now = System.currentTimeMillis();
-        // Allow a small early window (alarm delivery can be a few ms early) but do not revive stale schedules.
-        if (cfg.startAt < now - 120_000L || cfg.startAt > now + 24L * 3600_000L) return;
+        String id = intent.getStringExtra(RunPlan.EXTRA_ID);
+        RunPlan plan = ConfigStore.active();
+        if (plan == null || !plan.scheduled || plan.claimed || !plan.id.equals(id)) return;
         try {
-            Intent start = new Intent(context, TicketTaskService.class).setAction(TicketTaskService.ACTION_START);
+            if (!plan.accepts(id, ClockSync.nowMs())) throw new IllegalStateException();
+            Intent start = new Intent(context, TicketTaskService.class)
+                    .setAction(TicketTaskService.ACTION_START).putExtra(RunPlan.EXTRA_ID, id);
             ContextCompat.startForegroundService(context, start);
-        } catch (Exception ignored) {}
+        } catch (RuntimeException denied) {
+            ConfigStore.clear(context, id);
+            String message = "未能按时启动，请检查时间与系统权限，重新核对任务";
+            TaskRepository.INSTANCE.resetIdle(message);
+            Notifications.notifyAlert(context, "OneTicket · 定时任务未启动", message, "");
+        }
     }
 }

@@ -16,7 +16,7 @@ import java.util.UUID;
  */
 public final class SubmissionGuard {
     private final File dir;
-    private final Object lock = new Object();
+    private static final Object lock = new Object();
 
     public SubmissionGuard(File dir) {
         this.dir = dir;
@@ -36,13 +36,15 @@ public final class SubmissionGuard {
     }
 
     private File fileFor(String platform) {
-        return new File(dir, platform + ".json");
+        File canonical = new File(dir, platform + ".json");
+        File legacy = new File(new File(dir, platform), platform + ".json");
+        return !canonical.exists() && legacy.exists() ? legacy : canonical;
     }
 
     public Pending pending(String platform) {
         synchronized (lock) {
             File f = fileFor(platform);
-            if (!f.exists() || f.length() == 0) return null;
+            if (!f.exists()) return null;
             try {
                 String raw = readAll(f);
                 JSONObject o = new JSONObject(raw);
@@ -81,7 +83,7 @@ public final class SubmissionGuard {
         synchronized (lock) {
             Pending p = pending(platform);
             if (p == null) return false;
-            if (id != null && !id.equals(p.id)) return false;
+            if (id == null || !id.equals(p.id)) return false;
             File f = fileFor(platform);
             try {
                 // Truncate + fsync before deleting, so an interrupted clear never looks like an in-flight POST.

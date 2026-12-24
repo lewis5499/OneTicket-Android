@@ -44,6 +44,7 @@ public final class MonitorEngine {
                 ctx.progress(Outcome.RUNNING, "第 " + attempt + " 次查询：" + msg, attempt, null);
                 ctx.log("INFO", "第 " + attempt + " 次查询：" + msg);
             } catch (TicketException e) {
+                if (!MonitorRules.canRetry(e.kind)) throw e;
                 errors++;
                 String msg = "查询失败（连续 " + errors + "/5）：" + e.getMessage();
                 ctx.progress(Outcome.RUNNING, msg, attempt, null);

@@ -3,7 +3,6 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/surface_bg"
     android:orientation="vertical">
 
     <FrameLayout
@@ -31,7 +30,7 @@
                     android:layout_marginStart="20dp"
                     android:layout_marginTop="18dp"
                     android:layout_marginBottom="6dp"
-                    android:text="OneTicket"
+                    android:text="@string/app_title"
                     android:textColor="@color/ink"
                     android:textSize="26sp"
                     android:textStyle="bold" />
@@ -51,7 +50,7 @@
                         android:id="@+id/tvHeroStatus"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="还没开始"
+                        android:text="@string/idle_status"
                         android:textColor="#FFFFFF"
                         android:textSize="25sp"
                         android:textStyle="bold" />
@@ -62,7 +61,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
                         android:lineSpacingExtra="3dp"
-                        android:text="先在“配置”里填好信息，再点“一键开始”。"
+                        android:text="@string/initial_message"
                         android:textColor="#D8FAF4"
                         android:textSize="14sp" />
 
@@ -83,11 +82,12 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:text="尚未开始"
+                        android:text="@string/not_started"
                         android:textColor="#B8F3E8"
                         android:textSize="12sp" />
 
                     <LinearLayout
+                        android:baselineAligned="false"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="16dp"
@@ -99,7 +99,7 @@
                             android:layout_width="0dp"
                             android:layout_height="52dp"
                             android:layout_weight="1"
-                            android:text="一键开始"
+                            android:text="@string/start"
                             android:textColor="@color/brand_teal_dark"
                             android:textSize="16sp"
                             app:backgroundTint="#FFFFFF"
@@ -114,7 +114,7 @@
                             android:layout_height="52dp"
                             android:layout_marginStart="10dp"
                             android:enabled="false"
-                            android:text="停止"
+                            android:text="@string/stop"
                             android:textColor="#FFFFFF"
                             app:strokeColor="#99FFFFFF" />
                     </LinearLayout>
@@ -136,7 +136,7 @@
                             style="@style/SectionTitle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="当前进度" />
+                            android:text="@string/current_progress" />
 
                         <TextView
                             android:id="@+id/tvDiagnosisHeadline"
@@ -175,6 +175,7 @@
                         android:padding="18dp">
 
                         <LinearLayout
+                            android:baselineAligned="false"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:gravity="center_vertical"
@@ -185,14 +186,14 @@
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:text="任务设置" />
+                                android:text="@string/task_settings" />
 
                             <TextView
                                 android:id="@+id/tvGoConfig"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:padding="6dp"
-                                android:text="修改"
+                                android:text="@string/edit"
                                 android:textColor="@color/brand_teal"
                                 android:textSize="14sp"
                                 android:textStyle="bold" />
@@ -203,7 +204,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="6dp"
-                            android:text="大麦 App"
+                            android:text="@string/channel_app"
                             android:textColor="@color/ink"
                             android:textSize="16sp"
                             android:textStyle="bold" />
@@ -227,6 +228,7 @@
                         android:padding="18dp">
 
                         <LinearLayout
+                            android:baselineAligned="false"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:gravity="center_vertical"
@@ -237,14 +239,14 @@
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:text="运行日志" />
+                                android:text="@string/run_log" />
 
                             <TextView
                                 android:id="@+id/tvHomeCopyLogs"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:padding="6dp"
-                                android:text="复制"
+                                android:text="@string/copy"
                                 android:textColor="@color/brand_teal"
                                 android:textSize="14sp"
                                 android:textStyle="bold" />
@@ -261,7 +263,7 @@
                             android:maxLines="10"
                             android:minHeight="72dp"
                             android:padding="12dp"
-                            android:text="还没有日志。"
+                            android:text="@string/no_logs"
                             android:textColor="#CDEFE8"
                             android:textSize="11sp" />
                     </LinearLayout>
@@ -289,7 +291,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="20dp"
                     android:layout_marginTop="18dp"
-                    android:text="配置"
+                    android:text="@string/config"
                     android:textColor="@color/ink"
                     android:textSize="24sp"
                     android:textStyle="bold" />
@@ -299,7 +301,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="20dp"
                     android:layout_marginTop="2dp"
-                    android:text="选好渠道，填好信息，回首页开始。"
+                    android:text="@string/config_caption"
                     android:textColor="@color/ink_muted"
                     android:textSize="14sp" />
 
@@ -314,7 +316,7 @@
                             style="@style/SectionTitle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="购买渠道" />
+                            android:text="@string/channel_label" />
 
                         <com.google.android.material.chip.ChipGroup
                             android:id="@+id/chipGroupPlatform"
@@ -325,12 +327,12 @@
                             app:singleLine="false"
                             app:singleSelection="true">
 
-                            <com.google.android.material.chip.Chip android:id="@+id/chipDamaiApp" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:checked="true" android:text="大麦 App" />
-                            <com.google.android.material.chip.Chip android:id="@+id/chipBiliDm" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="哔哩哔哩" />
-                            <com.google.android.material.chip.Chip android:id="@+id/chipDmMonitor" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="大麦网页版" />
-                            <com.google.android.material.chip.Chip android:id="@+id/chipMaoyan" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="猫眼" />
-                            <com.google.android.material.chip.Chip android:id="@+id/chipFenwandao" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="纷玩岛" />
-                            <com.google.android.material.chip.Chip android:id="@+id/chipPxq" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="票星球" />
+                            <com.google.android.material.chip.Chip android:id="@+id/chipDamaiApp" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:checked="true" android:text="@string/channel_app" />
+                            <com.google.android.material.chip.Chip android:id="@+id/chipBiliDm" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/channel_bili" />
+                            <com.google.android.material.chip.Chip android:id="@+id/chipDmMonitor" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/channel_dm" />
+                            <com.google.android.material.chip.Chip android:id="@+id/chipMaoyan" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/channel_maoyan" />
+                            <com.google.android.material.chip.Chip android:id="@+id/chipFenwandao" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/channel_fwd" />
+                            <com.google.android.material.chip.Chip android:id="@+id/chipPxq" style="@style/Widget.Material3.Chip.Filter" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/channel_pxq" />
                         </com.google.android.material.chip.ChipGroup>
 
                         <LinearLayout
@@ -345,7 +347,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="任务"
+                                android:text="@string/task"
                                 android:textColor="@color/ink_muted"
                                 android:textSize="14sp" />
 
@@ -363,7 +365,7 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="42dp"
                                     android:checked="true"
-                                    android:text="自动抢票"
+                                    android:text="@string/mode_buy"
                                     android:textSize="13sp" />
 
                                 <com.google.android.material.button.MaterialButton
@@ -371,7 +373,7 @@
                                     style="@style/Widget.Material3.Button.OutlinedButton"
                                     android:layout_width="wrap_content"
                                     android:layout_height="42dp"
-                                    android:text="余票监控"
+                                    android:text="@string/mode_monitor"
                                     android:textSize="13sp" />
                             </com.google.android.material.button.MaterialButtonToggleGroup>
                         </LinearLayout>
@@ -388,7 +390,7 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="10dp"
-                                android:hint="账号凭证">
+                                android:hint="@string/credential">
 
                                 <com.google.android.material.textfield.TextInputEditText
                                     android:id="@+id/etCredential"
@@ -414,7 +416,7 @@
                             style="@style/SectionTitle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="门票信息" />
+                            android:text="@string/ticket_info" />
 
                         <LinearLayout
                             android:id="@+id/apiTargetSection"
@@ -428,7 +430,7 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="10dp"
-                                android:hint="演出链接或编号">
+                                android:hint="@string/project_hint">
 
                                 <com.google.android.material.textfield.TextInputEditText
                                     android:id="@+id/etProject"
@@ -444,9 +446,9 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="48dp"
                                 android:layout_marginTop="8dp"
-                                android:text="查询场次和票档" />
+                                android:text="@string/query" />
 
-                            <TextView style="@style/FieldLabel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="场次" />
+                            <TextView style="@style/FieldLabel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/session" />
 
                             <Spinner
                                 android:id="@+id/spinnerScreen"
@@ -456,7 +458,7 @@
                                 android:paddingStart="10dp"
                                 android:paddingEnd="10dp" />
 
-                            <TextView style="@style/FieldLabel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="票档" />
+                            <TextView style="@style/FieldLabel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/ticket" />
 
                             <Spinner
                                 android:id="@+id/spinnerTicket"
@@ -481,7 +483,7 @@
                                 android:orientation="vertical"
                                 android:visibility="gone">
 
-                                <TextView style="@style/FieldLabel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="观演人与联系人" />
+                                <TextView style="@style/FieldLabel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/buyer_contact" />
 
                                 <TextView
                                     android:id="@+id/tvBuyers"
@@ -489,7 +491,7 @@
                                     android:layout_height="wrap_content"
                                     android:background="@drawable/bg_badge"
                                     android:padding="12dp"
-                                    android:text="还没选择观演人"
+                                    android:text="@string/no_buyer"
                                     android:textColor="@color/ink"
                                     android:textSize="14sp" />
 
@@ -499,14 +501,14 @@
                                     android:layout_width="match_parent"
                                     android:layout_height="44dp"
                                     android:layout_marginTop="6dp"
-                                    android:text="更换观演人" />
+                                    android:text="@string/change_buyer" />
 
                                 <com.google.android.material.textfield.TextInputLayout
                                     style="@style/Widget.OneTicket.TextInput"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="8dp"
-                                    android:hint="联系人">
+                                    android:hint="@string/contact">
 
                                     <com.google.android.material.textfield.TextInputEditText
                                         android:id="@+id/etContactName"
@@ -522,7 +524,7 @@
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="8dp"
-                                    android:hint="手机号">
+                                    android:hint="@string/phone">
 
                                     <com.google.android.material.textfield.TextInputEditText
                                         android:id="@+id/etContactPhone"
@@ -533,7 +535,7 @@
                                         android:textSize="14sp" />
                                 </com.google.android.material.textfield.TextInputLayout>
 
-                                <TextView style="@style/FieldLabel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="收货地址" />
+                                <TextView style="@style/FieldLabel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/address" />
 
                                 <Spinner
                                     android:id="@+id/spinnerAddress"
@@ -556,7 +558,41 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="10dp"
-                                android:hint="观演人姓名（留空用大麦已选）">
+                                android:hint="@string/app_event">
+
+                                <com.google.android.material.textfield.TextInputEditText
+                                    android:id="@+id/etAppEvent"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:inputType="text"
+                                    android:maxLines="1"
+                                    android:minLines="1"
+                                    android:textSize="14sp" />
+                            </com.google.android.material.textfield.TextInputLayout>
+
+                            <com.google.android.material.textfield.TextInputLayout
+                                style="@style/Widget.OneTicket.TextInput"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="10dp"
+                                android:hint="@string/app_day">
+
+                                <com.google.android.material.textfield.TextInputEditText
+                                    android:id="@+id/etAppDay"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:inputType="text"
+                                    android:maxLines="1"
+                                    android:minLines="1"
+                                    android:textSize="14sp" />
+                            </com.google.android.material.textfield.TextInputLayout>
+
+                            <com.google.android.material.textfield.TextInputLayout
+                                style="@style/Widget.OneTicket.TextInput"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="10dp"
+                                android:hint="@string/app_viewers">
 
                                 <com.google.android.material.textfield.TextInputEditText
                                     android:id="@+id/etAppViewers"
@@ -568,13 +604,47 @@
                                     android:textSize="14sp" />
                             </com.google.android.material.textfield.TextInputLayout>
 
+                            <com.google.android.material.textfield.TextInputLayout
+                                style="@style/Widget.OneTicket.TextInput"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="10dp"
+                                android:hint="@string/app_count">
+
+                                <com.google.android.material.textfield.TextInputEditText
+                                    android:id="@+id/etAppCount"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:inputType="number"
+                                    android:maxLines="1"
+                                    android:minLines="1"
+                                    android:textSize="14sp" />
+                            </com.google.android.material.textfield.TextInputLayout>
+
+                            <com.google.android.material.textfield.TextInputLayout
+                                style="@style/Widget.OneTicket.TextInput"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="10dp"
+                                android:hint="@string/app_cap">
+
+                                <com.google.android.material.textfield.TextInputEditText
+                                    android:id="@+id/etAppBudget"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:inputType="number"
+                                    android:maxLines="1"
+                                    android:minLines="1"
+                                    android:textSize="14sp" />
+                            </com.google.android.material.textfield.TextInputLayout>
+
                             <com.google.android.material.materialswitch.MaterialSwitch
                                 android:id="@+id/switchAutoPick"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
                                 android:checked="true"
-                                android:text="自动识别场次和票档"
+                                android:text="@string/auto_pick"
                                 android:textSize="15sp" />
 
                             <com.google.android.material.textfield.TextInputLayout
@@ -582,7 +652,7 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="8dp"
-                                android:hint="票档序号（从 0 开始）">
+                                android:hint="@string/price_index">
 
                                 <com.google.android.material.textfield.TextInputEditText
                                     android:id="@+id/etAppPriceIndex"
@@ -598,7 +668,7 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="8dp"
-                                android:hint="票档文字（可不填）">
+                                android:hint="@string/price_text">
 
                                 <com.google.android.material.textfield.TextInputEditText
                                     android:id="@+id/etAppPriceText"
@@ -614,7 +684,7 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="8dp"
-                                android:hint="场次文字（可不填）">
+                                android:hint="@string/session_text">
 
                                 <com.google.android.material.textfield.TextInputEditText
                                     android:id="@+id/etAppDateText"
@@ -652,9 +722,10 @@
                             style="@style/SectionTitle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="选票偏好" />
+                            android:text="@string/preference" />
 
                         <LinearLayout
+                            android:baselineAligned="false"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:orientation="horizontal">
@@ -666,7 +737,7 @@
                                 android:layout_marginTop="8dp"
                                 android:layout_marginEnd="6dp"
                                 android:layout_weight="1"
-                                android:hint="购买数量">
+                                android:hint="@string/quantity">
 
                                 <com.google.android.material.textfield.TextInputEditText
                                     android:id="@+id/etCount"
@@ -684,7 +755,7 @@
                                 android:layout_marginStart="6dp"
                                 android:layout_marginTop="8dp"
                                 android:layout_weight="1"
-                                android:hint="总预算（元，可不填）">
+                                android:hint="@string/budget">
 
                                 <com.google.android.material.textfield.TextInputEditText
                                     android:id="@+id/etBudget"
@@ -701,7 +772,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
-                            android:hint="偏好描述（可不填）">
+                            android:hint="@string/preference_hint">
 
                             <com.google.android.material.textfield.TextInputEditText
                                 android:id="@+id/etPreference"
@@ -721,7 +792,7 @@
                             android:textSize="13sp"
                             android:visibility="gone" />
 
-                        <TextView style="@style/FieldLabel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="选择方式" />
+                        <TextView style="@style/FieldLabel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/method" />
 
                         <Spinner
                             android:id="@+id/spinnerPreferenceMode"
@@ -736,7 +807,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
-                            android:hint="票档顺序（可不填）">
+                            android:hint="@string/price_order">
 
                             <com.google.android.material.textfield.TextInputEditText
                                 android:id="@+id/etPriceOrder"
@@ -761,14 +832,14 @@
                             style="@style/SectionTitle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="时间与提交" />
+                            android:text="@string/timing" />
 
                         <com.google.android.material.materialswitch.MaterialSwitch
                             android:id="@+id/switchSchedule"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
-                            android:text="定时开始（北京时间）"
+                            android:text="@string/schedule"
                             android:textSize="15sp" />
 
                         <LinearLayout
@@ -785,7 +856,7 @@
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:hint="开售时间">
+                                android:hint="@string/sale_time">
 
                                 <com.google.android.material.textfield.TextInputEditText
                                     android:id="@+id/etStartTime"
@@ -802,7 +873,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="48dp"
                                 android:layout_marginStart="8dp"
-                                android:text="选择时间"
+                                android:text="@string/time_picker"
                                 android:textSize="13sp" />
                         </LinearLayout>
 
@@ -811,7 +882,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="6dp"
-                            android:text="自动提交订单"
+                            android:text="@string/auto_submit"
                             android:textSize="15sp" />
 
                         <TextView
@@ -819,7 +890,7 @@
                             style="@style/FieldLabel"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="抢票强度" />
+                            android:text="@string/intensity" />
 
                         <Spinner
                             android:id="@+id/spinnerIntensity"
@@ -831,6 +902,7 @@
 
                         <LinearLayout
                             android:id="@+id/purchaseAdvancedRow"
+                            android:baselineAligned="false"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:orientation="horizontal">
@@ -842,7 +914,7 @@
                                 android:layout_marginTop="8dp"
                                 android:layout_marginEnd="6dp"
                                 android:layout_weight="1"
-                                android:hint="最多尝试次数">
+                                android:hint="@string/max_attempts">
 
                                 <com.google.android.material.textfield.TextInputEditText
                                     android:id="@+id/etMaxAttempts"
@@ -860,7 +932,7 @@
                                 android:layout_marginStart="6dp"
                                 android:layout_marginTop="8dp"
                                 android:layout_weight="1"
-                                android:hint="重试间隔（毫秒）">
+                                android:hint="@string/interval">
 
                                 <com.google.android.material.textfield.TextInputEditText
                                     android:id="@+id/etIntervalMs"
@@ -880,6 +952,7 @@
                             android:visibility="gone">
 
                             <LinearLayout
+                                android:baselineAligned="false"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:orientation="horizontal">
@@ -891,7 +964,7 @@
                                     android:layout_marginTop="8dp"
                                     android:layout_marginEnd="6dp"
                                     android:layout_weight="1"
-                                    android:hint="查询间隔（秒）">
+                                    android:hint="@string/monitor_interval">
 
                                     <com.google.android.material.textfield.TextInputEditText
                                         android:id="@+id/etMonitorInterval"
@@ -909,7 +982,7 @@
                                     android:layout_marginStart="6dp"
                                     android:layout_marginTop="8dp"
                                     android:layout_weight="1"
-                                    android:hint="最多查询次数">
+                                    android:hint="@string/monitor_limit">
 
                                     <com.google.android.material.textfield.TextInputEditText
                                         android:id="@+id/etMonitorMax"
@@ -926,7 +999,7 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
-                                android:text="设置结束时间"
+                                android:text="@string/end_enabled"
                                 android:textSize="15sp" />
 
                             <LinearLayout
@@ -942,7 +1015,7 @@
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
                                     android:layout_weight="1"
-                                    android:hint="结束时间">
+                                    android:hint="@string/end_time">
 
                                     <com.google.android.material.textfield.TextInputEditText
                                         android:id="@+id/etMonitorEndTime"
@@ -959,7 +1032,7 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="48dp"
                                     android:layout_marginStart="8dp"
-                                    android:text="选择时间"
+                                    android:text="@string/time_picker"
                                     android:textSize="13sp" />
                             </LinearLayout>
                         </LinearLayout>
@@ -970,7 +1043,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="48dp"
                             android:layout_marginTop="12dp"
-                            android:text="保存配置" />
+                            android:text="@string/save" />
 
                         <TextView
                             android:id="@+id/tvSaveStatus"
@@ -1005,7 +1078,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="20dp"
                     android:layout_marginTop="18dp"
-                    android:text="帮助"
+                    android:text="@string/help"
                     android:textColor="@color/ink"
                     android:textSize="24sp"
                     android:textStyle="bold" />
@@ -1015,7 +1088,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="20dp"
                     android:layout_marginTop="2dp"
-                    android:text="常见用法和注意事项。"
+                    android:text="@string/help_caption"
                     android:textColor="@color/ink_muted"
                     android:textSize="14sp" />
 
@@ -1026,61 +1099,61 @@
                     android:layout_marginStart="14dp"
                     android:layout_marginTop="10dp"
                     android:layout_marginEnd="14dp"
-                    android:text="打开使用引导" />
+                    android:text="@string/tutorial" />
 
                 <com.google.android.material.card.MaterialCardView style="@style/Card.OneTicket">
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="18dp">
-                        <TextView style="@style/SectionTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="大麦 App 抢票" />
-                        <TextView style="@style/HelpStep" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="1. 到“工具”打开无障碍设置，开启“OneTicket 大麦自动选票”，并打开通知权限；同时让 Shizuku 保持运行。\n2. 在大麦 App 登录，打开目标演出的详情页。\n3. 回到“配置”：观演人姓名可以留空，留空时使用大麦确认购买页里已经勾选的实名观演人，支持多位；也可以填完整姓名（逗号分隔），让工具逐个勾选。默认开启“自动识别场次和票档”：优先沿用页面上已经选好的票档，否则自动选第一个可购场次和票档；需要指定序号时关闭该开关。\n4. 回到首页点“一键开始”。如果大麦刚才已经打开，工具会保留当前页面，请手动切回大麦详情页。\n\n开启“自动提交订单”时，工具会选好票档、按配置或大麦预选勾选观演人，并点击一次“提交订单”。关闭时只会停在提交前，由你自己提交。\n\n“抢票强度”用来设置接口抢票的重试次数和间隔。遇到短信验证码、人脸识别、动态图片验证等需要你本人完成。" />
+                        <TextView style="@style/SectionTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/guide_app" />
+                        <TextView style="@style/HelpStep" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/guide_app_body" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
                 <com.google.android.material.card.MaterialCardView style="@style/Card.OneTicket">
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="18dp">
-                        <TextView style="@style/SectionTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="票档序号怎么填" />
-                        <TextView style="@style/HelpBody" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="在演出的票档列表里，从第一个可以点的票档开始数，序号依次是 0、1、2……\n\n如果页面上能看到票价文字，填“票档文字”更稳妥，工具会优先按文字匹配。\n\n页面改版导致认不出控件时，工具会停下来并提示原因，不会乱点。" />
+                        <TextView style="@style/SectionTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/guide_index" />
+                        <TextView style="@style/HelpBody" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/guide_index_body" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
                 <com.google.android.material.card.MaterialCardView style="@style/Card.OneTicket">
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="18dp">
-                        <TextView style="@style/SectionTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="哔哩哔哩购票" />
-                        <TextView style="@style/HelpBody" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="在“配置”里选择“哔哩哔哩”和“自动抢票”，填入登录后的 Cookie，需要包含 SESSDATA 和 bili_jct，建议同时有 buvid3。\n\n点“查询场次和票档”，选好场次和票档，再选择与购买数量一致的观演人，填写联系人和手机号。邮寄票还需要选择收货地址。\n\n余票监控只需要选择场次和票档，发现可购时会通知你。" />
+                        <TextView style="@style/SectionTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/guide_bili" />
+                        <TextView style="@style/HelpBody" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/guide_bili_body" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
                 <com.google.android.material.card.MaterialCardView style="@style/Card.OneTicket">
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="18dp">
-                        <TextView style="@style/SectionTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="自动提交和付款" />
-                        <TextView style="@style/HelpBody" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="自动提交订单开启时，工具也只提交一次，不会自动付款。\n\n大麦 App 结束后显示“已提交，请核对”，只表示工具已经点过提交按钮，不代表订单已经创建。请以官方订单页为准。\n\n哔哩哔哩只有拿到明确的订单号，才会显示“订单已创建”。" />
+                        <TextView style="@style/SectionTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/guide_submit" />
+                        <TextView style="@style/HelpBody" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/guide_submit_body" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
                 <com.google.android.material.card.MaterialCardView style="@style/Card.OneTicket">
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="18dp">
-                        <TextView style="@style/SectionTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="什么情况会停下" />
-                        <TextView style="@style/HelpBody" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="遇到短信验证码、人脸识别、图片拼图、安全验证、登录失效、预约、限购、售罄、需要选座、缺少收货地址、页面变化或连续失败时，工具会停止并显示原因。处理完之后重新开始即可。\n\n订单提交结果不明确时，工具不会重复提交，而是保留“待核对订单”。请先到官方订单页确认，再到“工具”里点“已核对，清除标记”。\n\n工具不会伪造身份信息，不会绕过短信验证码或排队限购，也不会自动付款。" />
+                        <TextView style="@style/SectionTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/guide_stop" />
+                        <TextView style="@style/HelpBody" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/guide_stop_body" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
                 <com.google.android.material.card.MaterialCardView style="@style/Card.OneTicket">
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="18dp">
-                        <TextView style="@style/SectionTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="定时和后台运行" />
-                        <TextView style="@style/HelpBody" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="开售时间按北京时间填写，比如 2026-01-01 20:00:00。只有点“一键开始”才会安排定时；只保存配置不会自动开始。\n\n定时任务会在开售前 30 秒重新校准时间，前 5 秒预热网络，并把大麦切到前台。大麦 App 抢票时请保持屏幕点亮、不要锁屏。\n\n建议在“工具”里允许忽略电池优化。有些手机系统会限制后台启动；如果预热没有拉起大麦，请在开售前手动把大麦详情页切到前台。\n\nAndroid 15 对前台服务有 6 小时限制，时间很长时请注意系统提示。" />
+                        <TextView style="@style/SectionTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/guide_schedule" />
+                        <TextView style="@style/HelpBody" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/guide_schedule_body" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
                 <com.google.android.material.card.MaterialCardView style="@style/Card.OneTicket">
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="18dp">
-                        <TextView style="@style/SectionTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="账号和隐私" />
-                        <TextView style="@style/HelpBody" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Cookie 和 Token 只保存在本机，使用 Android Keystore 加密，不会写进日志，也不会随云备份上传。需要清空时，在“配置”里删除并保存即可。\n\n请只用于自己的账号。" />
+                        <TextView style="@style/SectionTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/guide_account" />
+                        <TextView style="@style/HelpBody" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/guide_account_body" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
                 <com.google.android.material.card.MaterialCardView style="@style/Card.OneTicket">
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="18dp">
-                        <TextView style="@style/SectionTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="兼容性和自检" />
-                        <TextView style="@style/HelpBody" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="支持 Android 6.0 到 Android 15，并在 Android 16 模拟器上完成测试。其他旧版本没有在真机上验证，首次使用建议先到“工具”里运行“本地自检”。\n\n真实的大麦和哔哩哔哩页面可能改版；接口和页面控件变化时，工具会停下并提示原因，不保证一定能买到票。" />
+                        <TextView style="@style/SectionTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/guide_support" />
+                        <TextView style="@style/HelpBody" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/guide_support_body" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
             </LinearLayout>
@@ -1106,72 +1179,72 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="20dp"
                     android:layout_marginTop="18dp"
-                    android:text="工具"
+                    android:text="@string/tools"
                     android:textColor="@color/ink"
                     android:textSize="24sp"
                     android:textStyle="bold" />
 
                 <com.google.android.material.card.MaterialCardView style="@style/Card.OneTicket">
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="18dp">
-                        <TextView style="@style/SectionTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="时间校准" />
-                        <TextView android:id="@+id/tvClockInfo" style="@style/HelpBody" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="尚未校准。" />
-                        <com.google.android.material.button.MaterialButton android:id="@+id/btnSyncNow" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="match_parent" android:layout_height="46dp" android:layout_marginTop="8dp" android:text="重新校准" />
+                        <TextView style="@style/SectionTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/clock" />
+                        <TextView android:id="@+id/tvClockInfo" style="@style/HelpBody" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/clock_empty" />
+                        <com.google.android.material.button.MaterialButton android:id="@+id/btnSyncNow" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="match_parent" android:layout_height="46dp" android:layout_marginTop="8dp" android:text="@string/sync" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
                 <com.google.android.material.card.MaterialCardView style="@style/Card.OneTicket">
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="18dp">
-                        <TextView style="@style/SectionTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="运行环境" />
-                        <TextView android:id="@+id/tvCompatInfo" style="@style/HelpBody" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="正在检查…" />
-                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:orientation="horizontal">
-                            <com.google.android.material.button.MaterialButton android:id="@+id/btnAccessibility" android:layout_width="0dp" android:layout_height="46dp" android:layout_weight="1" android:text="无障碍设置" android:textSize="13sp" />
-                            <com.google.android.material.button.MaterialButton android:id="@+id/btnOpenDamai" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="0dp" android:layout_height="46dp" android:layout_marginStart="8dp" android:layout_weight="1" android:text="大麦 App" android:textSize="13sp" />
+                        <TextView style="@style/SectionTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/environment" />
+                        <TextView android:id="@+id/tvCompatInfo" style="@style/HelpBody" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/checking" />
+                        <LinearLayout android:baselineAligned="false" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:orientation="horizontal">
+                            <com.google.android.material.button.MaterialButton android:id="@+id/btnAccessibility" android:layout_width="0dp" android:layout_height="46dp" android:layout_weight="1" android:text="@string/accessibility" android:textSize="13sp" />
+                            <com.google.android.material.button.MaterialButton android:id="@+id/btnOpenDamai" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="0dp" android:layout_height="46dp" android:layout_marginStart="8dp" android:layout_weight="1" android:text="@string/channel_app" android:textSize="13sp" />
                         </LinearLayout>
-                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:orientation="horizontal">
-                            <com.google.android.material.button.MaterialButton android:id="@+id/btnNotification" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="0dp" android:layout_height="46dp" android:layout_weight="1" android:text="通知权限" android:textSize="13sp" />
-                            <com.google.android.material.button.MaterialButton android:id="@+id/btnExactAlarm" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="0dp" android:layout_height="46dp" android:layout_marginStart="8dp" android:layout_weight="1" android:text="闹钟权限" android:textSize="13sp" />
+                        <LinearLayout android:baselineAligned="false" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:orientation="horizontal">
+                            <com.google.android.material.button.MaterialButton android:id="@+id/btnNotification" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="0dp" android:layout_height="46dp" android:layout_weight="1" android:text="@string/notifications" android:textSize="13sp" />
+                            <com.google.android.material.button.MaterialButton android:id="@+id/btnExactAlarm" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="0dp" android:layout_height="46dp" android:layout_marginStart="8dp" android:layout_weight="1" android:text="@string/exact_alarm" android:textSize="13sp" />
                         </LinearLayout>
-                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:orientation="horizontal">
-                            <com.google.android.material.button.MaterialButton android:id="@+id/btnBattery" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="0dp" android:layout_height="46dp" android:layout_weight="1" android:text="电池优化" android:textSize="13sp" />
-                            <com.google.android.material.button.MaterialButton android:id="@+id/btnAppSettings" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="0dp" android:layout_height="46dp" android:layout_marginStart="8dp" android:layout_weight="1" android:text="应用信息" android:textSize="13sp" />
+                        <LinearLayout android:baselineAligned="false" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:orientation="horizontal">
+                            <com.google.android.material.button.MaterialButton android:id="@+id/btnBattery" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="0dp" android:layout_height="46dp" android:layout_weight="1" android:text="@string/battery" android:textSize="13sp" />
+                            <com.google.android.material.button.MaterialButton android:id="@+id/btnAppSettings" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="0dp" android:layout_height="46dp" android:layout_marginStart="8dp" android:layout_weight="1" android:text="@string/app_settings" android:textSize="13sp" />
                         </LinearLayout>
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
                 <com.google.android.material.card.MaterialCardView android:id="@+id/cardPending" style="@style/Card.OneTicket" android:visibility="gone">
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="18dp">
-                        <TextView style="@style/SectionTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="待核对订单" />
+                        <TextView style="@style/SectionTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/pending" />
                         <TextView android:id="@+id/tvGuardInfo" style="@style/HelpBody" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" />
-                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="horizontal">
-                            <com.google.android.material.button.MaterialButton android:id="@+id/btnOpenOrders" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="0dp" android:layout_height="46dp" android:layout_weight="1" android:text="打开订单页" android:textSize="13sp" />
-                            <com.google.android.material.button.MaterialButton android:id="@+id/btnAckPending" android:layout_width="0dp" android:layout_height="46dp" android:layout_marginStart="8dp" android:layout_weight="1" android:text="已核对，清除标记" android:textSize="13sp" />
+                        <LinearLayout android:baselineAligned="false" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="horizontal">
+                            <com.google.android.material.button.MaterialButton android:id="@+id/btnOpenOrders" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="0dp" android:layout_height="46dp" android:layout_weight="1" android:text="@string/orders" android:textSize="13sp" />
+                            <com.google.android.material.button.MaterialButton android:id="@+id/btnAckPending" android:layout_width="0dp" android:layout_height="46dp" android:layout_marginStart="8dp" android:layout_weight="1" android:text="@string/acknowledge" android:textSize="13sp" />
                         </LinearLayout>
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
                 <com.google.android.material.card.MaterialCardView style="@style/Card.OneTicket">
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="18dp">
-                        <TextView style="@style/SectionTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="日志分析" />
-                        <TextView android:id="@+id/tvToolsLogAnalysis" style="@style/HelpBody" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="还没有日志。" />
+                        <TextView style="@style/SectionTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/analysis" />
+                        <TextView android:id="@+id/tvToolsLogAnalysis" style="@style/HelpBody" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/no_logs" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
                 <com.google.android.material.card.MaterialCardView style="@style/Card.OneTicket">
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="18dp">
-                        <TextView style="@style/SectionTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="本地自检" />
+                        <TextView style="@style/SectionTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/self_test" />
                         <TextView android:id="@+id/tvSelfTest" style="@style/HelpBody" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:visibility="gone" />
-                        <com.google.android.material.button.MaterialButton android:id="@+id/btnSelfTest" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="match_parent" android:layout_height="46dp" android:layout_marginTop="8dp" android:text="开始自检" />
+                        <com.google.android.material.button.MaterialButton android:id="@+id/btnSelfTest" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="match_parent" android:layout_height="46dp" android:layout_marginTop="8dp" android:text="@string/run_self_test" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
                 <com.google.android.material.card.MaterialCardView style="@style/Card.OneTicket">
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="18dp">
-                        <TextView style="@style/SectionTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="全部日志" />
-                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="horizontal">
-                            <com.google.android.material.button.MaterialButton android:id="@+id/btnCopyLogs" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1" android:text="复制日志" android:textSize="13sp" />
-                            <com.google.android.material.button.MaterialButton android:id="@+id/btnClearLogs" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="0dp" android:layout_height="44dp" android:layout_marginStart="8dp" android:layout_weight="1" android:text="清空日志" android:textSize="13sp" />
+                        <TextView style="@style/SectionTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/all_logs" />
+                        <LinearLayout android:baselineAligned="false" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="horizontal">
+                            <com.google.android.material.button.MaterialButton android:id="@+id/btnCopyLogs" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1" android:text="@string/copy_logs" android:textSize="13sp" />
+                            <com.google.android.material.button.MaterialButton android:id="@+id/btnClearLogs" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="0dp" android:layout_height="44dp" android:layout_marginStart="8dp" android:layout_weight="1" android:text="@string/clear_logs" android:textSize="13sp" />
                         </LinearLayout>
-                        <TextView android:id="@+id/tvFullLogs" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:background="@drawable/bg_log" android:fontFamily="monospace" android:lineSpacingExtra="3dp" android:minHeight="180dp" android:padding="12dp" android:text="还没有日志。" android:textColor="#CDEFE8" android:textSize="11sp" />
+                        <TextView android:id="@+id/tvFullLogs" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:background="@drawable/bg_log" android:fontFamily="monospace" android:lineSpacingExtra="3dp" android:minHeight="180dp" android:padding="12dp" android:text="@string/no_logs" android:textColor="#CDEFE8" android:textSize="11sp" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
             </LinearLayout>

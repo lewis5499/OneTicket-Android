@@ -9,21 +9,19 @@ import android.os.Build;
 import com.helmd.oneticket.MainActivity;
 import com.helmd.oneticket.service.ScheduleAlarmReceiver;
 
-/**
- * Highest-priority backup wake-up for scheduled tasks. When exact-alarm access is granted it
- * uses setAlarmClock(), which is exempt from Doze/app-standby throttling and wakes the device a
- * few seconds before the on-sale instant so the service can re-sync the clock and pre-warm the
- * target network path / bring Damai to the foreground.
- */
+import com.helmd.oneticket.core.RunPlan;
+import com.helmd.oneticket.core.ClockSync;
+
+/** Deferred, single-use start. The foreground service only runs near the target. */
 public final class AlarmScheduler {
     private static final int REQUEST_CODE = 4001;
-    public static final long PREWARM_LEAD_MS = 5000L;
 
     private AlarmScheduler() {}
 
-    private static PendingIntent operation(Context c, boolean create) {
+    private static PendingIntent operation(Context c, RunPlan plan) {
         Intent intent = new Intent(c, ScheduleAlarmReceiver.class).setAction(ScheduleAlarmReceiver.ACTION_FIRE);
-        int flags = PendingIntent.FLAG_IMMUTABLE | (create ? PendingIntent.FLAG_UPDATE_CURRENT : PendingIntent.FLAG_NO_CREATE);
+        if (plan != null) intent.putExtra(RunPlan.EXTRA_ID, plan.id);
+        int flags = PendingIntent.FLAG_IMMUTABLE | (plan != null ? PendingIntent.FLAG_UPDATE_CURRENT : PendingIntent.FLAG_NO_CREATE);
         return PendingIntent.getBroadcast(c, REQUEST_CODE, intent, flags);
     }
 
@@ -42,33 +40,17 @@ public final class AlarmScheduler {
         return true;
     }
 
-    /** Returns true when an exact alarm was registered; false means rely on the foreground service. */
-    public static boolean schedule(Context c, long triggerAtMs) {
+    public static boolean schedule(Context c, RunPlan plan) {
         try {
             AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
-            long now = System.currentTimeMillis();
-            if (am == null || triggerAtMs <= now) return false;
-            if (!canScheduleExact(c)) return false;
-            PendingIntent pi = operation(c, true);
+            long wakeAt = plan.target - RunPlan.LEAD_MS - ClockSync.offsetMs();
+            if (!plan.scheduled || am == null || !canScheduleExact(c) || wakeAt <= System.currentTimeMillis())
+                return false;
+            PendingIntent pi = operation(c, plan);
             if (pi == null) return false;
-            long wakeAt = triggerAtMs - PREWARM_LEAD_MS;
-            if (wakeAt <= now + 50L) wakeAt = now + 100L;
-            if (Build.VERSION.SDK_INT >= 21) {
-                try {
-                    PendingIntent show = showIntent(c, true);
-                    AlarmManager.AlarmClockInfo info = new AlarmManager.AlarmClockInfo(wakeAt, show);
-                    am.setAlarmClock(info, pi);
-                    return true;
-                } catch (SecurityException denied) {
-                    // Some OEMs only allow the older exact API even when canScheduleExactAlarms() is true.
-                }
-            }
-            if (Build.VERSION.SDK_INT >= 23) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, wakeAt, pi);
-            else am.setExact(AlarmManager.RTC_WAKEUP, wakeAt, pi);
+            am.setAlarmClock(new AlarmManager.AlarmClockInfo(wakeAt, showIntent(c, true)), pi);
             return true;
-        } catch (SecurityException e) {
-            return false;
-        } catch (Exception e) {
+        } catch (RuntimeException denied) {
             return false;
         }
     }
@@ -76,8 +58,8 @@ public final class AlarmScheduler {
     public static void cancel(Context c) {
         try {
             AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
-            PendingIntent pi = operation(c, false);
-            if (am != null && pi != null) am.cancel(pi);
+            PendingIntent pi = operation(c, null);
+            if (am != null && pi != null) { am.cancel(pi); pi.cancel(); }
         } catch (Exception ignored) {}
     }
 }

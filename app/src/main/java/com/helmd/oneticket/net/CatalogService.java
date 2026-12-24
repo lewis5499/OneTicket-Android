@@ -42,7 +42,7 @@ public final class CatalogService {
         try {
             URI uri = new URI(text);
             if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getRawUserInfo() != null || uri.getHost() == null) return "";
-            String host = uri.getHost().toLowerCase();
+            String host = uri.getHost().toLowerCase(java.util.Locale.ROOT);
             String[] hosts;
             String[] keys;
             switch (platform) {

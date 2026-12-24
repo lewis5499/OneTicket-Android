@@ -34,12 +34,21 @@ public final class TaskValidator {
         if ("damai_app".equals(p)) {
             if (!purchase) return "大麦 App 只能用来抢票";
             int viewers = appViewers(c.appViewers).size();
+            int entered = 0;
+            for (String name : c.appViewers.split("[\\n,，、;；]+")) if (!name.trim().isEmpty()) entered++;
+            if (entered != viewers) return "观演人姓名有重复，请核对或改用人工确认";
             if (viewers > 0 && viewers != c.count) return "观演人有 " + viewers + " 位，购买数量填了 " + c.count + " 张，两者要一致";
             if (c.count < 1 || c.count > 20) return "购买数量要在 1 到 20 之间";
-            if (c.appPriceIndex < 0 || c.appPriceIndex > 99) return "票档序号要在 0 到 99 之间";
-            if (c.appPriceText.trim().isEmpty() && c.appPriceIndex >= 0) {
-                // index-based selection is valid (matches the original Appium workaround)
-            }
+            if (!c.appAutoPick && c.appPriceText.isEmpty() && (c.appPriceIndex < 0 || c.appPriceIndex > 99)) return "票档序号要在 0 到 99 之间";
+            if (c.appBudgetYuan < 0 || c.appBudgetYuan > 100000000) return "总额上限无效";
+            if (!c.appDay.isEmpty() && !TicketTarget.validDay(c.appDay)) return "观演日期请填有效的 yyyy-MM-dd";
+            if (!TicketTarget.validChoices(c.appDateText) || !TicketTarget.validChoices(c.appPriceText))
+                return "备选用 | 分隔，不可重复或留空";
+            if (c.autoSubmit && (c.appEvent.isEmpty() || c.appDateText.isEmpty() || c.appPriceText.isEmpty()
+                    || c.appBudgetYuan <= 0 || viewers == 0))
+                return "自动提交需填写演出、场次、票档、总额上限和指定观演人。也可以关闭自动提交，由本人核对";
+            if (c.autoSubmit && !TicketTarget.allPriced(c.appPriceText))
+                return "自动提交时每个票档须写明唯一单价，例如 680元";
             return null;
         }
 
@@ -102,7 +111,8 @@ public final class TaskValidator {
             int interval = c.monitorIntervalSec;
             if (interval < 5 || interval > 3600) return "查询间隔要在 5 到 3600 秒之间";
             if (c.monitorMaxAttempts < 0 || c.monitorMaxAttempts > 100_000) return "最多查询次数要在 0 到 100000 之间，填 0 表示不限";
-            if (c.monitorEndAt < 0) return "结束时间不对";
+            if (c.monitorEndAt < 0 || (c.monitorEndAt > 0 && c.monitorEndAt <= Math.max(c.startAt, ClockSync.nowMs())))
+                return "监控结束时间必须晚于开始时间和当前时间";
         }
         return null;
     }

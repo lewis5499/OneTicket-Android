@@ -43,7 +43,7 @@ import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.textfield.TextInputLayout;
 import com.helmd.oneticket.automation.AppAutomationCoordinator;
 import com.helmd.oneticket.automation.DamaiAccessibilityService;
-import com.helmd.oneticket.automation.ShizukuBridge;
+import com.helmd.oneticket.core.RunPlan;
 import com.helmd.oneticket.core.BiliSignals;
 import com.helmd.oneticket.core.Catalog;
 import com.helmd.oneticket.core.ClockSync;
@@ -127,6 +127,7 @@ public class MainActivity extends AppCompatActivity {
     private View modeRow, credentialSection, apiTargetSection, appTargetSection, buyerSection, strategyCard;
     private View scheduleRow, purchaseAdvancedRow, monitorAdvancedSection, monitorEndRow;
     private TextInputLayout tilCredential;
+    private EditText etAppEvent, etAppDay, etAppBudget, etAppCount;
     private EditText etCredential, etProject, etAppViewers, etAppPriceIndex, etAppPriceText, etAppDateText;
     private EditText etContactName, etContactPhone, etCount, etBudget, etPreference, etPriceOrder;
     private EditText etMaxAttempts, etIntervalMs, etStartTime, etMonitorInterval, etMonitorMax, etMonitorEndTime;
@@ -212,6 +213,8 @@ public class MainActivity extends AppCompatActivity {
         monitorAdvancedSection = f(R.id.monitorAdvancedSection); monitorEndRow = f(R.id.monitorEndRow);
         tilCredential = f(R.id.tilCredential);
         etCredential = f(R.id.etCredential); etProject = f(R.id.etProject);
+        etAppEvent = f(R.id.etAppEvent); etAppDay = f(R.id.etAppDay);
+        etAppBudget = f(R.id.etAppBudget); etAppCount = f(R.id.etAppCount);
         etAppViewers = f(R.id.etAppViewers); etAppPriceIndex = f(R.id.etAppPriceIndex);
         etAppPriceText = f(R.id.etAppPriceText); etAppDateText = f(R.id.etAppDateText);
         etContactName = f(R.id.etContactName); etContactPhone = f(R.id.etContactPhone);
@@ -288,7 +291,7 @@ public class MainActivity extends AppCompatActivity {
             if (bindingUi) return;
             scheduleRow.setVisibility(isChecked ? View.VISIBLE : View.GONE);
             if (isChecked && etStartTime.getText().toString().trim().isEmpty()) {
-                etStartTime.setText(formatBeijing(System.currentTimeMillis() + 5 * 60_000L));
+                etStartTime.setText(formatBeijing((System.currentTimeMillis() / 60_000L + 5) * 60_000L));
             }
             updateSummaryFromUiQuietly();
         });
@@ -369,7 +372,10 @@ public class MainActivity extends AppCompatActivity {
         btnExactAlarm.setOnClickListener(v -> openExactAlarmSettings());
         btnBattery.setOnClickListener(v -> openBatterySettings());
         btnAppSettings.setOnClickListener(v -> openSettings(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())), "无法打开应用信息"));
-        btnOpenOrders.setOnClickListener(v -> openUrl("dm".equals(currentPlatform) ? DamaiClient.ORDERS_URL : BilibiliClient.ORDERS_URL));
+        btnOpenOrders.setOnClickListener(v -> {
+            SubmissionGuard.Pending marker = firstPending();
+            if (marker != null) openUrl("bilibili".equals(marker.platform) ? BilibiliClient.ORDERS_URL : DamaiClient.ORDERS_URL);
+        });
         btnAckPending.setOnClickListener(v -> acknowledgePendingOrder());
         btnSelfTest.setOnClickListener(v -> runSelfTest());
         btnCopyLogs.setOnClickListener(v -> copyLogs());
@@ -382,7 +388,7 @@ public class MainActivity extends AppCompatActivity {
 
     @Override protected void onResume() {
         super.onResume();
-        ShizukuBridge.ensurePermission();
+        updateSummary();
         BiliSignals.onVisibilityChange();
         refreshTools();
     }
@@ -432,6 +438,11 @@ public class MainActivity extends AppCompatActivity {
 
             etCredential.setText(CredentialVault.load(this, currentPlatform));
             etProject.setText(JsonExt.firstNonEmpty(config.eventInput, config.projectId));
+            etAppEvent.setText(config.appEvent);
+            etAppDay.setText(config.appDay);
+            etAppBudget.setText(config.appBudgetYuan > 0 ? String.valueOf(config.appBudgetYuan) : "");
+            etAppCount.setText("damai_app".equals(config.platform) && config.appViewers.isEmpty() && config.count > 1
+                    ? String.valueOf(config.count) : "");
             etAppViewers.setText(config.appViewers);
             switchAutoPick.setChecked(config.appAutoPick);
             etAppPriceIndex.setEnabled(!config.appAutoPick);
@@ -469,13 +480,13 @@ public class MainActivity extends AppCompatActivity {
                 if (o != null) selectedBuyerIds.add(JsonExt.str(o, "id", "maskedIdentityNo"));
             }
             tvBuyers.setText(config.buyerDisplay != null && !config.buyerDisplay.isEmpty()
-                    ? "已选：" + config.buyerDisplay.replace("、", "、") : "还没选择观演人");
+                    ? getString(R.string.selected, config.buyerDisplay).replace("、", "、") : "还没选择观演人");
             tvSaveStatus.setVisibility(View.GONE);
             tvLoadStatus.setVisibility(View.GONE);
             tvTicketInfo.setText("");
             if (!"damai_app".equals(currentPlatform) && !config.projectId.isEmpty()) {
                 tvLoadStatus.setVisibility(View.VISIBLE);
-                tvLoadStatus.setText("上次查询的是：" + JsonExt.firstNonEmpty(config.projectName, config.projectId) + "。开始前请再查询一次。");
+                tvLoadStatus.setText(getString(R.string.last_query, JsonExt.firstNonEmpty(config.projectName, config.projectId)));
             }
             tvInferred.setVisibility(View.GONE);
         } finally {
@@ -496,6 +507,9 @@ public class MainActivity extends AppCompatActivity {
         screenAdapter.clear(); screenAdapter.notifyDataSetChanged();
         ticketAdapter.clear(); ticketAdapter.notifyDataSetChanged();
         addressAdapter.clear(); addressAdapter.notifyDataSetChanged();
+        config.autoSubmit = false;
+        bindingUi = true;
+        switchAutoSubmit.setChecked(false);
         config.platform = platform;
         config.mode = mode;
         config.eventInput = "";
@@ -533,9 +547,9 @@ public class MainActivity extends AppCompatActivity {
         appTargetSection.setVisibility(app ? View.VISIBLE : View.GONE);
         buyerSection.setVisibility(bili && purchase ? View.VISIBLE : View.GONE);
         strategyCard.setVisibility(app ? View.GONE : View.VISIBLE);
-        purchaseAdvancedRow.setVisibility(purchase ? View.VISIBLE : View.GONE);
-        tvIntensityLabel.setVisibility(purchase ? View.VISIBLE : View.GONE);
-        spinnerIntensity.setVisibility(purchase ? View.VISIBLE : View.GONE);
+        purchaseAdvancedRow.setVisibility(bili && purchase ? View.VISIBLE : View.GONE);
+        tvIntensityLabel.setVisibility(bili && purchase ? View.VISIBLE : View.GONE);
+        spinnerIntensity.setVisibility(bili && purchase ? View.VISIBLE : View.GONE);
         monitorAdvancedSection.setVisibility(purchase ? View.GONE : View.VISIBLE);
         switchAutoSubmit.setVisibility(purchase ? View.VISIBLE : View.GONE);
         tilCredential.setHint(TaskConfig.tokenName(currentPlatform));
@@ -565,7 +579,7 @@ public class MainActivity extends AppCompatActivity {
             if (text.isEmpty() && etPriceOrder.getText().toString().trim().isEmpty()) { tvInferred.setVisibility(View.GONE); return; }
             tvInferred.setText("按填写的票档顺序处理。");
         } else {
-            tvInferred.setText("将按“" + prefLabel(mode) + "”处理。");
+            tvInferred.setText(getString(R.string.preference_order, prefLabel(mode)));
         }
         tvInferred.setVisibility(View.VISIBLE);
     }
@@ -579,27 +593,35 @@ public class MainActivity extends AppCompatActivity {
 
     private void updateSummary(TaskConfig c) {
         if (c == null) return;
-        tvSummaryTitle.setText(c.summaryTitle());
+        RunPlan plan = ConfigStore.active();
+        if (plan != null && TaskRepository.INSTANCE.current().active()) c = plan.task();
+        else plan = null;
+        tvSummaryTitle.setText(plan == null ? c.summaryTitle() : getString(R.string.active_title, c.summaryTitle()));
         tvSummaryDetail.setText(c.summaryDetail());
     }
 
     // ------------------------------------------------------------------ 读取和保存配置
 
     private TaskConfig collectConfigFromUi() {
-        TaskConfig c = config;
+        TaskConfig c = TaskConfig.fromJson(config.toJsonString());
         c.platform = currentPlatform;
         c.mode = currentMode;
         c.eventInput = etProject.getText().toString().trim();
+        c.appEvent = etAppEvent.getText().toString().trim();
+        c.appDay = etAppDay.getText().toString().trim();
+        String cap = etAppBudget.getText().toString().trim();
+        c.appBudgetYuan = cap.isEmpty() ? 0 : parseLong(cap, -1);
         c.appViewers = etAppViewers.getText().toString().trim();
         c.appAutoPick = switchAutoPick.isChecked();
-        c.appPriceIndex = parseInt(etAppPriceIndex.getText().toString(), 0);
+        c.appPriceIndex = parseInt(etAppPriceIndex.getText().toString(), c.appAutoPick ? 0 : -1);
         c.appPriceText = etAppPriceText.getText().toString().trim();
         c.appDateText = etAppDateText.getText().toString().trim();
         c.contactName = etContactName.getText().toString().trim();
         c.contactPhone = etContactPhone.getText().toString().trim();
         if ("damai_app".equals(c.platform)) {
             int n = TaskValidator.appViewers(c.appViewers).size();
-            c.count = n > 0 ? n : 1;
+            String countText = etAppCount.getText().toString().trim();
+            c.count = countText.isEmpty() ? Math.max(1, n) : parseInt(countText, -1);
         } else {
             c.count = parseInt(etCount.getText().toString(), 1);
         }
@@ -614,7 +636,7 @@ public class MainActivity extends AppCompatActivity {
         c.monitorMaxAttempts = parseInt(etMonitorMax.getText().toString(), 0);
         c.autoSubmit = switchAutoSubmit.isChecked();
         c.startAt = switchSchedule.isChecked() ? parseBeijingOrThrow(etStartTime.getText().toString(), "开售时间") : 0;
-        c.monitorEndAt = switchMonitorEnd.isChecked() ? parseBeijingOrThrow(etMonitorEndTime.getText().toString(), "结束时间") : 0;
+        c.monitorEndAt = !c.isPurchase() && switchMonitorEnd.isChecked() ? parseBeijingOrThrow(etMonitorEndTime.getText().toString(), "结束时间") : 0;
         return c;
     }
 
@@ -624,14 +646,15 @@ public class MainActivity extends AppCompatActivity {
             String cred = etCredential.getText().toString().trim();
             if ("damai_app".equals(config.platform)) CredentialVault.clear(this, config.platform);
             else CredentialVault.save(this, config.platform, cred);
-            ConfigStore.save(this, config);
+            if (!ConfigStore.save(this, config)) throw new IllegalStateException("配置加密保存失败");
             updateSummary();
             if (showToast) {
                 String note = "";
-                if (config.startAt > 0 && !AlarmScheduler.canScheduleExact(this)) note = "已保存。未开启闹钟权限，定时任务需要保持应用运行。";
+                if (config.startAt - ClockSync.nowMs() > RunPlan.LEAD_MS + 1000 && !AlarmScheduler.canScheduleExact(this)) note = "已保存。长时间定时需开启闹钟权限。";
+                if (ConfigStore.active() != null) note = "已保存为下次配置，本次任务不变。修改本次任务请先停止并重新开始。";
                 tvSaveStatus.setText(note.isEmpty() ? "已保存。" : note);
                 tvSaveStatus.setVisibility(View.VISIBLE);
-                toast("配置已保存", false);
+                toast(note.isEmpty() ? "配置已保存" : note, false);
             }
             return true;
         } catch (Exception e) {
@@ -652,7 +675,7 @@ public class MainActivity extends AppCompatActivity {
     // ------------------------------------------------------------------ 查询活动与票档
 
     private void loadProjectFromUi() {
-        try { collectConfigFromUi(); } catch (Exception e) { toast(e.getMessage(), true); return; }
+        try { config = collectConfigFromUi(); } catch (Exception e) { toast(e.getMessage(), true); return; }
         if ("damai_app".equals(currentPlatform)) { toast("大麦 App 不需要查询活动", false); return; }
         String raw = etProject.getText().toString().trim();
         final String pid = CatalogService.parseProjectId(currentPlatform, raw);
@@ -734,7 +757,7 @@ public class MainActivity extends AppCompatActivity {
         if ("bilibili".equals(platform) && "purchase".equals(mode)) {
             Set<String> valid = new LinkedHashSet<>();
             for (JSONObject b : buyers) valid.add(JsonExt.str(b, "id"));
-            selectedBuyerIds.removeIf(id -> !valid.contains(id));
+            selectedBuyerIds.retainAll(valid);
             if (selectedBuyerIds.isEmpty() || selectedBuyerIds.size() != config.count) {
                 selectedBuyerIds.clear();
                 for (int i = 0; i < buyers.size() && selectedBuyerIds.size() < config.count; i++) selectedBuyerIds.add(JsonExt.str(buyers.get(i), "id"));
@@ -927,13 +950,13 @@ public class MainActivity extends AppCompatActivity {
     private void updateBuyerViews() {
         if (tvBuyers == null) return;
         if (selectedBuyerIds.isEmpty()) {
-            if (buyers.isEmpty() && config.buyerDisplay != null && !config.buyerDisplay.isEmpty()) tvBuyers.setText("已选：" + config.buyerDisplay);
+            if (buyers.isEmpty() && config.buyerDisplay != null && !config.buyerDisplay.isEmpty()) tvBuyers.setText(getString(R.string.selected, config.buyerDisplay));
             else tvBuyers.setText("还没选择观演人");
         } else {
             List<String> names = new ArrayList<>();
             for (JSONObject b : buyers) if (selectedBuyerIds.contains(JsonExt.str(b, "id"))) names.add(JsonExt.firstNonEmpty(JsonExt.str(b, "name"), "观演人"));
-            if (!names.isEmpty()) tvBuyers.setText("已选：" + joinNames(names));
-            else if (config.buyerDisplay != null && !config.buyerDisplay.isEmpty()) tvBuyers.setText("已选：" + config.buyerDisplay);
+            if (!names.isEmpty()) tvBuyers.setText(getString(R.string.selected, joinNames(names)));
+            else if (config.buyerDisplay != null && !config.buyerDisplay.isEmpty()) tvBuyers.setText(getString(R.string.selected, config.buyerDisplay));
             else tvBuyers.setText("还没选择观演人");
         }
         List<String> labels = new ArrayList<>();
@@ -974,12 +997,17 @@ public class MainActivity extends AppCompatActivity {
 
     private void startTaskFromUi() {
         TaskSnapshot current = TaskRepository.INSTANCE.current();
-        if (current.active()) { toast("任务正在运行", true); showPage(0); return; }
+        if (current.active() || ConfigStore.active() != null) { toast("任务正在运行", true); showPage(0); return; }
         try { config = collectConfigFromUi(); } catch (Exception e) { toast(e.getMessage(), true); return; }
         String cred = etCredential.getText().toString().trim();
         if ("damai_app".equals(config.platform)) {
             if (!AppAutomationCoordinator.isAccessibilityEnabled(this)) {
                 toast("请先到“工具”里开启无障碍服务", true);
+                showPage(3);
+                return;
+            }
+            if (!AppAutomationCoordinator.get().isServiceConnected()) {
+                toast("已开启但尚未连接，请重新启用无障碍服务", true);
                 showPage(3);
                 return;
             }
@@ -1000,36 +1028,45 @@ public class MainActivity extends AppCompatActivity {
         String err = TaskValidator.validate(config, config.needsCredential() ? cred : "");
         if (err != null) {
             toast(err, true);
-            if (!"damai_app".equals(config.platform)) showPage(1);
+            showPage(1);
             return;
         }
-        if ("bilibili".equals(config.platform) && "purchase".equals(config.mode)) {
-            SubmissionGuard.Pending pending = new SubmissionGuard(guardDir()).pending("bilibili");
-            if (pending != null) {
-                toast("还有一笔订单没有核对，请先到“工具”里处理", true);
-                showPage(3);
-                return;
-            }
+        if (config.isPurchase() && new SubmissionGuard(guardDir()).pending(config.platform) != null) {
+            toast("还有一笔订单没有核对，请先到“工具”里处理", true);
+            showPage(3);
+            return;
         }
-        ConfigStore.save(this, config);
-        if (config.startAt > 0) {
-            boolean scheduled = AlarmScheduler.schedule(this, config.startAt);
-            if (!scheduled && !AlarmScheduler.canScheduleExact(this)) {
-                TaskRepository.INSTANCE.log("WARN", "没有闹钟权限，定时任务需要保持应用运行");
-            }
-        } else {
+        if (!ConfigStore.save(this, config)) { toast("无法安全保存任务，请检查存储空间", true); return; }
+        RunPlan plan = null;
+        try {
             AlarmScheduler.cancel(this);
+            plan = ConfigStore.arm(this, config, cred);
+            if (plan.scheduled) {
+                if (!AlarmScheduler.schedule(this, plan)) throw new IllegalStateException();
+            } else {
+                ContextCompat.startForegroundService(this, new Intent(this, TicketTaskService.class)
+                        .setAction(TicketTaskService.ACTION_START).putExtra(RunPlan.EXTRA_ID, plan.id));
+            }
+            updateSummary();
+        } catch (Exception e) {
+            if (plan != null) ConfigStore.clear(this, plan.id);
+            AlarmScheduler.cancel(this);
+            TaskRepository.INSTANCE.resetIdle("未能启动，请检查闹钟权限、通知和系统存储后重试");
+            toast("未启动任务，请检查权限和存储", true);
+            showPage(3);
+            return;
         }
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1001);
         }
-        ContextCompat.startForegroundService(this, new Intent(this, TicketTaskService.class).setAction(TicketTaskService.ACTION_START));
+        final RunPlan started = plan;
         if ("damai_app".equals(config.platform) && config.startAt <= 0) {
             if (DamaiAccessibilityService.isRecentlyActive(10 * 60_000L)) {
                 toast("请手动切回大麦的演出详情页，工具会自动继续", true);
             } else {
                 main.postDelayed(() -> {
-                    if (!DamaiAccessibilityService.isRecentlyActive(10 * 60_000L)
+                    if (ConfigStore.active() != null && started.id.equals(ConfigStore.active().id)
+                            && !DamaiAccessibilityService.isRecentlyActive(10 * 60_000L)
                             && !AppAutomationCoordinator.launchDamai(this)) toast("没有安装大麦 App", true);
                 }, 180);
             }
@@ -1039,9 +1076,20 @@ public class MainActivity extends AppCompatActivity {
 
     private void stopTask() {
         TaskSnapshot current = TaskRepository.INSTANCE.current();
-        if (!current.active()) { toast("当前没有正在运行的任务", false); return; }
+        RunPlan plan = ConfigStore.active();
+        if (plan == null || !current.active()) { toast("当前没有正在运行的任务", false); return; }
+        if (!plan.claimed) {
+            AlarmScheduler.cancel(this);
+            ConfigStore.clear(this, plan.id);
+            current.status = Outcome.STOPPED;
+            current.message = "已取消定时及启动请求";
+            TaskRepository.INSTANCE.onSnapshot(current);
+            updateSummary();
+            return;
+        }
         try {
-            startService(new Intent(this, TicketTaskService.class).setAction(TicketTaskService.ACTION_STOP));
+            startService(new Intent(this, TicketTaskService.class).setAction(TicketTaskService.ACTION_STOP)
+                    .putExtra(RunPlan.EXTRA_ID, plan.id));
         } catch (Exception e) {
             toast("停止失败，请在通知栏里停止任务", true);
         }
@@ -1070,7 +1118,7 @@ public class MainActivity extends AppCompatActivity {
             tvLogAnalysis.setVisibility(hasIssue ? View.VISIBLE : View.GONE);
             if (hasIssue) {
                 int total = advice.errors + advice.warnings;
-                tvLogAnalysis.setText("日志里有 " + total + " 条异常提示，详情见“工具”里的日志分析。");
+                tvLogAnalysis.setText(getString(R.string.issue_count, total));
             }
             tvToolsLogAnalysis.setText(advice.logSummary);
         } else {
@@ -1080,7 +1128,7 @@ public class MainActivity extends AppCompatActivity {
         if (Outcome.SUCCEEDED.equals(s.status) || Outcome.FOUND.equals(s.status)) color = getColor(R.color.success_green);
         else if (Outcome.ACTION_REQUIRED.equals(s.status) || Outcome.FAILED.equals(s.status)) color = getColor(R.color.brand_amber);
         progressTask.setProgressTintList(ColorStateList.valueOf(color));
-        if (!TaskSnapshot.IDLE.equals(s.status) && !active) refreshGuardInfo();
+        if (!active) { refreshGuardInfo(); updateSummary(); }
     }
 
     private void renderLogs() {
@@ -1131,14 +1179,15 @@ public class MainActivity extends AppCompatActivity {
     private void renderClockInfo() {
         ClockSync.Sample s = ClockSync.lastSample();
         if (s == null) {
-            tvClockInfo.setText("尚未校准，开始任务时会自动校准。");
+            tvClockInfo.setText(R.string.no_sample);
         } else {
-            tvClockInfo.setText("来源：" + s.source + "\n偏差：" + (s.offsetMs >= 0 ? "+" : "") + s.offsetMs
-                    + " 毫秒\n网络延迟：" + s.rttMs + " 毫秒（误差约 ±" + s.uncertaintyMs + " 毫秒）\n校准时间：" + formatLocal(s.sampledAt));
+            tvClockInfo.setText(getString(R.string.clock_status, s.source, s.offsetMs, s.rttMs,
+                    s.uncertaintyMs, formatLocal(s.sampledAt)));
         }
     }
 
     private void syncClockNow() {
+        if (ConfigStore.active() != null) { toast("任务已启动，不能手动修改本次校时", true); return; }
         btnSyncNow.setEnabled(false);
         btnSyncNow.setText("正在校准…");
         io.execute(() -> {
@@ -1164,36 +1213,40 @@ public class MainActivity extends AppCompatActivity {
         boolean damai = getPackageManager().getLaunchIntentForPackage("cn.damai") != null;
         boolean exact = AlarmScheduler.canScheduleExact(this);
         String exactText = Build.VERSION.SDK_INT < 31 ? "不需要设置" : (exact ? "已允许" : "未允许");
-        tvCompatInfo.setText("Android " + Build.VERSION.RELEASE + "（API " + Build.VERSION.SDK_INT + "）"
-                + "\n通知：" + (notif ? "已开启" : "未开启")
-                + "\n无障碍服务：" + (access ? "已开启" : "未开启")
-                + "\n大麦 App：" + (damai ? "已安装" : "未安装")
-                + "\n闹钟权限：" + exactText
-                + "\n电池优化：" + (battery ? "已忽略" : "未忽略"));
+        String service = access ? (AppAutomationCoordinator.get().isServiceConnected() ? "已连接" : "已开启但未连接") : "未开启";
+        tvCompatInfo.setText(getString(R.string.environment_status, Build.VERSION.RELEASE, Build.VERSION.SDK_INT,
+                notif ? "已开启" : "未开启", service, damai ? "已安装" : "未安装", exactText, battery ? "已忽略" : "未忽略"));
+    }
+
+    private SubmissionGuard.Pending firstPending() {
+        SubmissionGuard guard = new SubmissionGuard(guardDir());
+        SubmissionGuard.Pending dm = guard.pending("damai_app");
+        SubmissionGuard.Pending bili = guard.pending("bilibili");
+        return dm == null || ("bilibili".equals(currentPlatform) && bili != null) ? bili : dm;
     }
 
     private void refreshGuardInfo() {
         if (tvGuardInfo == null) return;
-        SubmissionGuard.Pending p = new SubmissionGuard(guardDir()).pending("bilibili");
+        SubmissionGuard.Pending p = firstPending();
         if (p == null) {
             cardPending.setVisibility(View.GONE);
             btnAckPending.setEnabled(false);
         } else {
             cardPending.setVisibility(View.VISIBLE);
-            tvGuardInfo.setText("上次订单的结果没有确认。请先到官方订单页核对，再点“已核对，清除标记”。\n标记时间：" + formatLocal(p.createdAt));
-            btnAckPending.setEnabled(true);
+            tvGuardInfo.setText(getString(R.string.guard_status, TaskConfig.platformName(p.platform), formatLocal(p.createdAt)));
+            btnAckPending.setEnabled(!TaskRepository.INSTANCE.current().active());
         }
     }
 
     private void acknowledgePendingOrder() {
         SubmissionGuard sg = new SubmissionGuard(guardDir());
-        SubmissionGuard.Pending p = sg.pending("bilibili");
+        SubmissionGuard.Pending p = firstPending();
         if (p == null) { refreshGuardInfo(); return; }
         new AlertDialog.Builder(this)
                 .setTitle("已经核对过官方订单了吗？")
-                .setMessage("确认之前，请先到哔哩哔哩会员购的订单页查看订单和待支付状态。清除标记后才能再次提交订单。")
+                .setMessage("确认之前，请先到" + TaskConfig.platformName(p.platform) + "的订单页查看订单和待支付状态。清除标记后才能再次提交订单。")
                 .setPositiveButton("已核对，清除标记", (d, w) -> {
-                    boolean ok = sg.acknowledge("bilibili", p.id);
+                    boolean ok = !TaskRepository.INSTANCE.current().active() && sg.acknowledge(p.platform, p.id);
                     toast(ok ? "标记已清除" : "清除失败，请刷新后重试", !ok);
                     if (ok) TaskRepository.INSTANCE.log("SYSTEM", "已核对订单，清除待核对标记");
                     refreshGuardInfo();
@@ -1245,18 +1298,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void openBatterySettings() {
-        try {
-            PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
-            if (pm != null && pm.isIgnoringBatteryOptimizations(getPackageName())) {
-                openSettings(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS), "无法打开电池优化设置");
-                return;
-            }
-            try {
-                startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName())));
-            } catch (Exception e) {
-                openSettings(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS), "无法打开电池优化设置");
-            }
-        } catch (Exception e) { toast("无法打开电池优化设置", true); }
+        openSettings(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS), "无法打开电池优化设置");
     }
 
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
@@ -1308,7 +1350,7 @@ public class MainActivity extends AppCompatActivity {
         f.setLenient(false);
         f.setTimeZone(TimeZone.getTimeZone(TZ));
         Date d = f.parse(text);
-        if (d == null) throw new IllegalArgumentException("日期格式不对");
+        if (d == null || !text.equals(f.format(d))) throw new IllegalArgumentException("日期格式不对");
         return d.getTime();
     }
 

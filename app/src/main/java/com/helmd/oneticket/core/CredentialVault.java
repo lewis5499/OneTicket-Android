@@ -25,7 +25,7 @@ public final class CredentialVault {
 
     private CredentialVault() {}
 
-    private static SecretKey key() throws Exception {
+    private static synchronized SecretKey key() throws Exception {
         KeyStore ks = KeyStore.getInstance(ANDROID_KEYSTORE);
         ks.load(null);
         if (ks.containsAlias(KEY_ALIAS)) {
@@ -56,7 +56,7 @@ public final class CredentialVault {
         byte[] iv = cipher.getIV();
         byte[] ct = cipher.doFinal(value.trim().getBytes(java.nio.charset.StandardCharsets.UTF_8));
         String encoded = Base64.encodeToString(iv, Base64.NO_WRAP) + ":" + Base64.encodeToString(ct, Base64.NO_WRAP);
-        prefs(c).edit().putString(key, encoded).apply();
+        if (!prefs(c).edit().putString(key, encoded).commit()) throw new java.io.IOException("加密数据保存失败");
     }
 
     public static String load(Context c, String platform) {
@@ -77,6 +77,10 @@ public final class CredentialVault {
 
     public static boolean has(Context c, String platform) {
         return !load(c, platform).isEmpty();
+    }
+
+    public static boolean removeDurably(Context c, String key) {
+        return prefs(c).edit().remove("cred_" + key).commit();
     }
 
     public static void clear(Context c, String platform) {

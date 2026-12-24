@@ -11,13 +11,13 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
-import android.os.Process;
+import android.os.SystemClock;
 
 import androidx.annotation.Nullable;
 
 import com.helmd.oneticket.automation.AppAutomationCoordinator;
 import com.helmd.oneticket.core.ConfigStore;
-import com.helmd.oneticket.core.CredentialVault;
+import com.helmd.oneticket.core.RunPlan;
 import com.helmd.oneticket.core.Outcome;
 import com.helmd.oneticket.core.TaskConfig;
 import com.helmd.oneticket.core.TaskControl;
@@ -29,7 +29,6 @@ import com.helmd.oneticket.util.AlarmScheduler;
 import com.helmd.oneticket.util.Notifications;
 
 import java.io.File;
-import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -46,6 +45,7 @@ public class TicketTaskService extends Service implements TaskListener {
     private volatile boolean stopRequested = false;
     private volatile long lastNotifyAt = 0;
     private volatile boolean destroyed = false;
+    private String activeId = "";
     private PowerManager.WakeLock cpuWakeLock;
     private WifiManager.WifiLock wifiLock;
 
@@ -58,51 +58,54 @@ public class TicketTaskService extends Service implements TaskListener {
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         String action = intent == null ? null : intent.getAction();
         if (ACTION_STOP.equals(action)) {
-            requestStop();
+            if (activeId.equals(intent.getStringExtra(RunPlan.EXTRA_ID))) requestStop();
+            stopSelfIfIdle(startId);
             return START_NOT_STICKY;
         }
         if (!ACTION_START.equals(action)) {
             stopSelfIfIdle(startId);
             return START_NOT_STICKY;
         }
-        if (!running.compareAndSet(false, true)) {
-            TaskRepository.INSTANCE.log("INFO", "任务已在运行，忽略重复启动或定时备份唤醒");
+        if (running.get()) return START_NOT_STICKY;
+        String id = intent.getStringExtra(RunPlan.EXTRA_ID);
+        RunPlan pending = ConfigStore.active();
+        if (pending == null || pending.claimed || !pending.id.equals(id)) {
+            stopSelfIfIdle(startId);
             return START_NOT_STICKY;
         }
-        stopRequested = false;
-        acquirePerformanceResources();
-        TaskConfig cfg = ConfigStore.load(this);
-        TaskSnapshot initial = new TaskSnapshot();
-        initial.taskId = "task-" + UUID.randomUUID().toString().substring(0, 8);
-        initial.platform = cfg.platform;
-        initial.mode = cfg.mode;
-        initial.title = cfg.summaryTitle();
-        initial.status = TaskSnapshot.WAITING;
-        initial.message = "正在启动任务…";
-        initial.updatedAt = System.currentTimeMillis();
-        TaskRepository.INSTANCE.onSnapshot(initial);
-        startForegroundCompat(Notifications.buildOngoing(this, initial));
-
-        executor.execute(() -> executeTask(initial.taskId));
+        try {
+            RunPlan plan = ConfigStore.claim(this, id);
+            if (plan == null) throw new IllegalStateException();
+            activeId = plan.id;
+            stopRequested = false;
+            running.set(true);
+            TaskSnapshot initial = plan.waiting();
+            startForegroundCompat(Notifications.buildOngoing(this, initial));
+            TaskRepository.INSTANCE.onSnapshot(initial);
+            acquirePerformanceResources();
+            executor.execute(() -> executeTask(plan));
+        } catch (Exception e) {
+            ConfigStore.clear(this, id);
+            TaskRepository.INSTANCE.resetIdle("启动失败，请检查系统权限和定时任务");
+            running.set(false);
+            releasePerformanceResources();
+            stopSelf(startId);
+        }
         return START_NOT_STICKY;
     }
 
-    private void executeTask(String taskId) {
-        TaskConfig cfg = ConfigStore.load(this);
-        String credential = "";
+    private void executeTask(RunPlan plan) {
+        TaskConfig cfg = plan.task();
+        String credential = plan.credential();
+        String taskId = plan.id;
         TaskControl ctl = null;
-        String boostMessage = boostWorkerThread();
         try {
-            if (cfg.needsCredential()) {
-                credential = CredentialVault.load(this, cfg.platform);
-            }
             int maxAttempts = "damai_app".equals(cfg.platform) ? 0
                     : (cfg.isPurchase() ? cfg.maxAttempts : cfg.monitorMaxAttempts);
             ctl = new TaskControl(TaskRepository.INSTANCE, taskId, cfg.platform, cfg.mode, cfg.summaryTitle(), maxAttempts);
             control = ctl;
-            if (boostMessage != null) ctl.log("INFO", boostMessage);
-            if (stopRequested) ctl.cancel();
             ctl.attach(Thread.currentThread());
+            if (stopRequested) ctl.cancel();
             if ("damai_app".equals(cfg.platform) && !AppAutomationCoordinator.isAccessibilityEnabled(this)) {
                 ctl.finish(Outcome.action("请先在“工具”页开启 OneTicket 大麦自动选票无障碍服务，再启动 App 抢票", ""));
             } else {
@@ -115,26 +118,27 @@ public class TicketTaskService extends Service implements TaskListener {
             failed.mode = cfg.mode;
             failed.title = cfg.summaryTitle();
             failed.status = Outcome.FAILED;
-            failed.message = "任务启动失败：" + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
+            failed.message = "任务启动失败，请检查配置和系统权限";
             failed.updatedAt = System.currentTimeMillis();
             TaskRepository.INSTANCE.onSnapshot(failed);
         } finally {
             if (ctl != null) control = null;
         }
-        main.post(this::finishTask);
+        main.post(() -> { if (!destroyed && running.get() && taskId.equals(activeId)) finishTask(); });
     }
 
     private void finishTask() {
         TaskSnapshot snapshot = TaskRepository.INSTANCE.current();
         try {
             boolean alert = Outcome.FOUND.equals(snapshot.status) || Outcome.SUCCEEDED.equals(snapshot.status)
-                    || Outcome.SUBMITTED.equals(snapshot.status)
+                    || Outcome.SUBMITTED.equals(snapshot.status) || Outcome.READY.equals(snapshot.status)
                     || Outcome.ACTION_REQUIRED.equals(snapshot.status) || Outcome.FAILED.equals(snapshot.status);
             if (alert) {
                 Notifications.notifyAlert(this, "OneTicket · " + snapshot.statusLabel(), snapshot.message, snapshot.orderUrl);
             }
         } catch (Exception ignored) {}
         releasePerformanceResources();
+        ConfigStore.clear(this, activeId);
         AlarmScheduler.cancel(this);
         running.set(false);
         stopRequested = false;
@@ -166,24 +170,12 @@ public class TicketTaskService extends Service implements TaskListener {
         }
     }
 
-    /**
-     * Maximum-priority execution posture: the app requests URGENT_AUDIO (Linux nice -19) for the
-     * task worker; if the OEM denies it, falls back to the highest permitted UI/display priority.
-     */
-    private String boostWorkerThread() {
-        try {
-            Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO);
-            Thread.currentThread().setPriority(Thread.MAX_PRIORITY);
-            return "已把任务线程调到最高优先级";
-        } catch (Throwable denied) {
-            try {
-                Process.setThreadPriority(Process.THREAD_PRIORITY_DISPLAY);
-                Thread.currentThread().setPriority(Thread.MAX_PRIORITY);
-                return "系统不允许最高优先级，已尽量提高任务线程优先级";
-            } catch (Throwable ignored) {
-                return "系统限制了线程优先级，沿用当前优先级";
-            }
-        }
+    @Override public void onTimeout(int startId, int fgsType) {
+        requestStop();
+        TaskControl ctl = control;
+        if (ctl != null) ctl.finish(Outcome.action("系统限制了后台运行时间，请核对任务", ""));
+        if (running.get()) finishTask();
+        else stopSelf();
     }
 
     @SuppressWarnings("deprecation")
@@ -193,7 +185,7 @@ public class TicketTaskService extends Service implements TaskListener {
             if (pm != null && (cpuWakeLock == null || !cpuWakeLock.isHeld())) {
                 cpuWakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "OneTicket:TaskCpu");
                 cpuWakeLock.setReferenceCounted(false);
-                cpuWakeLock.acquire(6L * 60L * 60L * 1000L);
+                cpuWakeLock.acquire(5L * 60_000L);
                 TaskRepository.INSTANCE.log("SYSTEM", "任务期间保持 CPU 运行");
             }
         } catch (Throwable t) {
@@ -227,8 +219,9 @@ public class TicketTaskService extends Service implements TaskListener {
     }
 
     @Override public void onSnapshot(TaskSnapshot snapshot) {
-        long now = System.currentTimeMillis();
-        if (now - lastNotifyAt < 250 && snapshot.active()) return;
+        if (!running.get() || !activeId.equals(snapshot.taskId)) return;
+        long now = SystemClock.elapsedRealtime();
+        if (now - lastNotifyAt < 250 && snapshot.active() && !snapshot.message.contains("请本人")) return;
         lastNotifyAt = now;
         try {
             Notification n = Notifications.buildOngoing(this, snapshot);
@@ -247,6 +240,7 @@ public class TicketTaskService extends Service implements TaskListener {
         TaskControl c = control;
         if (c != null) c.cancel();
         AppAutomationCoordinator.get().cancelCurrent();
+        if (running.get() && ConfigStore.clear(this, activeId)) TaskRepository.INSTANCE.resetIdle("任务意外中断，请先核对订单");
         executor.shutdownNow();
         releasePerformanceResources();
         running.set(false);

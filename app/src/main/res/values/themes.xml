@@ -63,12 +63,6 @@
         <item name="android:textStyle">bold</item>
     </style>
 
-    <style name="HelperText">
-        <item name="android:textColor">@color/ink_muted</item>
-        <item name="android:textSize">12sp</item>
-        <item name="android:lineSpacingExtra">2dp</item>
-    </style>
-
     <style name="HelpBody">
         <item name="android:textColor">@color/ink</item>
         <item name="android:textSize">14sp</item>

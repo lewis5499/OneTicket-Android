@@ -85,6 +85,9 @@ public final class FailureAdvisor {
         } else if (TaskSnapshot.RUNNING.equals(status)) {
             headline = msg.isEmpty() ? "正在处理" : msg;
             detail = "monitor".equals(s.mode) ? "正在查询余票，发现可购时会通知你。" : "任务正在运行。遇到验证或异常会停下来并提示。";
+        } else if (Outcome.READY.equals(status)) {
+            headline = "已就绪，请本人提交";
+            detail = msg.isEmpty() ? "请在当前确认页核对后手动提交。" : msg;
         } else if (Outcome.SUCCEEDED.equals(status)) {
             headline = "订单已创建";
             detail = "请尽快到官方订单页完成支付。工具不会自动付款。";
@@ -113,6 +116,12 @@ public final class FailureAdvisor {
             return new String[]{"订单结果还没确认",
                     "先到官方订单页核对订单和待支付状态，确认后再到“工具”里点“已核对，清除标记”。核对前不会再次提交。"};
         }
+        if (hasAny(msg, "排队")) return new String[]{"正在排队", "请保留当前官方页面，等待平台结果，不要重复提交。"};
+        if (hasAny(msg, "无障碍服务中断", "无障碍服务未连接"))
+            return new String[]{"服务未连接", "请在系统设置里重新启用无障碍服务，确认工具页显示已连接。"};
+        if (hasAny(msg, "请登录大麦")) return new String[]{"需要登录", "请在大麦 App 登录后重新打开目标演出。"};
+        if (hasAny(msg, "页面未确认", "页面已变化", "按钮含义不明", "控件不支持"))
+            return new String[]{"需要本人确认页面", msg};
         if (hasAny(msg, "无障碍")) {
             return new String[]{"无障碍服务未开启",
                     "到“工具”里打开无障碍设置，开启“OneTicket 大麦自动选票”，再重新开始。"};
@@ -131,7 +140,7 @@ public final class FailureAdvisor {
         if (hasAny(msg, "配送", "收货地址")) {
             return new String[]{"还没选收货地址", "在“配置”里点“更换观演人”刷新地址，然后选择收货地址。"};
         }
-        if (hasAny(msg, "没有提交订单", "自动提交已关闭", "停止在提交前", "自动提交关闭")) {
+        if (hasAny(msg, "没有提交订单", "自动提交订单已关闭", "自动提交已关闭", "停止在提交前", "自动提交关闭")) {
             return new String[]{"已停在提交前，还没下单",
                     "请核对票档、数量和观演人后手动提交。想让工具自动提交，可以在“配置”里打开“自动提交订单”。"};
         }
@@ -192,9 +201,11 @@ public final class FailureAdvisor {
         if (TaskSnapshot.WAITING.equals(status)) suffix = "等待开售";
         else if (TaskSnapshot.RUNNING.equals(status)) {
             if (s.maxAttempts > 0) suffix = "第 " + Math.max(1, s.attempt) + " 次，共 " + s.maxAttempts + " 次";
+            else if (s.attempt > 0 && "damai_app".equals(s.platform)) suffix = "已派发 " + s.attempt + " 次操作";
             else if (s.attempt > 0) suffix = "已查询 " + s.attempt + " 次";
             else suffix = "进行中";
         } else if (Outcome.SUCCEEDED.equals(status)) suffix = "订单已创建，请尽快支付";
+        else if (Outcome.READY.equals(status)) suffix = "等待本人确认";
         else if (Outcome.SUBMITTED.equals(status)) suffix = "已提交，请核对订单";
         else if (Outcome.FOUND.equals(status)) suffix = "发现余票，请尽快购买";
         else if (TaskSnapshot.COMPLETED.equals(status)) suffix = "监控结束";

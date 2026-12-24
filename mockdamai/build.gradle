@@ -7,7 +7,8 @@ android {
     compileSdk 35
 
     defaultConfig {
-        applicationId "cn.damai"
+        // Keep test installations separate from the official app.
+        applicationId "com.helmd.mockdamai.fixture"
         minSdk 23
         targetSdk 35
         versionCode 1

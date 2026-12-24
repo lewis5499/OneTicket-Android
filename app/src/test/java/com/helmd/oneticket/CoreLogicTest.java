@@ -150,7 +150,7 @@ public class CoreLogicTest {
     @Test public void configRoundTripAndDefaults() {
         TaskConfig def = new TaskConfig();
         assertEquals("damai_app", def.platform);
-        assertTrue(def.autoSubmit);
+        assertFalse(def.autoSubmit);
         TaskConfig c = new TaskConfig();
         c.platform = "bilibili"; c.mode = "monitor"; c.projectId = "123"; c.screenId = "4"; c.skuId = "5"; c.count = 3;
         c.buyers = "[{\"id\":\"a\"}]"; c.autoSubmit = false; c.budgetYuan = 1500;
@@ -195,12 +195,14 @@ public class CoreLogicTest {
         assertEquals("", CatalogService.parseProjectId("dm", "0"));
     }
 
-    @Test public void bilibiliSignalTokenIsStableBase64Payload() {
+    @Test public void bilibiliSignalTokenHasValidBase64Format() {
         BiliSignals.init(1080, 2400, 420, 2200);
         String token = BiliSignals.ctoken(123456L);
         assertNotNull(token);
         assertEquals(44, token.length());
         assertTrue(token.endsWith("="));
-        assertEquals(token, BiliSignals.ctoken(123456L));
+        // This field contains wall-clock data. Calls in adjacent milliseconds may differ.
+        assertTrue(token.matches("[A-Za-z0-9+/]{43}="));
+        assertTrue(BiliSignals.ctoken(123456L).matches("[A-Za-z0-9+/]{43}="));
     }
 }

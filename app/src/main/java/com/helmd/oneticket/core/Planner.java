@@ -68,7 +68,7 @@ public final class Planner {
             result.add(price);
         }
         final String m = mode == null ? PreferenceClassifier.SAVER : mode;
-        result.sort((a, b) -> {
+        java.util.Collections.sort(result, (a, b) -> {
             int compare;
             if (PreferenceClassifier.SAVER.equals(m)) compare = Integer.compare(a, b);
             else if (PreferenceClassifier.CLOSE.equals(m)) compare = Integer.compare(b, a);

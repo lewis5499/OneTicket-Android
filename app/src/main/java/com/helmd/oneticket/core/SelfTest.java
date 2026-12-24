@@ -14,7 +14,7 @@ public final class SelfTest {
     private static int passed, failed;
     private static final StringBuilder report = new StringBuilder();
 
-    public static String run() {
+    public static synchronized String run() {
         passed = 0;
         failed = 0;
         report.setLength(0);
@@ -118,6 +118,7 @@ public final class SelfTest {
         cfg.count = count;
         cfg.autoSubmit = autoSubmit;
         cfg.priceIndex = priceIndex;
+        cfg.autoPick = false;
         cfg.viewers.add("张三");
         cfg.viewers.add("李四");
         if (count == 1) cfg.viewers.remove("李四");
@@ -139,9 +140,12 @@ public final class SelfTest {
     private static void testSkuFlow() {
         DamaiFlowEngine engine = new DamaiFlowEngine(appConfig(2, false, 1), 0);
         engine.evaluate(detailNodes("立即购买"), 1000);
+        engine.onTapResult(true);
         DamaiFlowEngine.Decision d1 = engine.evaluate(skuNodes(false, "1", true), 1500);
+        engine.onTapResult(true);
         check("能按序号选择第二个票档", d1.type == DamaiFlowEngine.DecisionType.CLICK && d1.message.contains("序号 1"), "得到 " + d1.type + " / " + d1.message);
         DamaiFlowEngine.Decision d2 = engine.evaluate(skuNodes(true, "1", true), 1800);
+        engine.onTapResult(true);
         check("能读出当前张数并点加号", d2.type == DamaiFlowEngine.DecisionType.CLICK && d2.message.contains("1 → 2"), "得到 " + d2.type + " / " + d2.message);
         DamaiFlowEngine.Decision d3 = engine.evaluate(skuNodes(true, "2", true), 2200);
         check("张数达到后点确认，不会直接提交订单", d3.type == DamaiFlowEngine.DecisionType.CLICK && d3.message.contains("票档与 2 张已确认"), "得到 " + d3.type + " / " + d3.message);
@@ -150,6 +154,7 @@ public final class SelfTest {
     private static void testPriceIndexGuard() {
         DamaiFlowEngine engine = new DamaiFlowEngine(appConfig(1, false, 5), 0);
         engine.evaluate(detailNodes("立即购买"), 1000);
+        engine.onTapResult(true);
         DamaiFlowEngine.Decision d = engine.evaluate(skuNodes(false, "1", true), 1500);
         check("票档序号超出范围时会停下", d.type == DamaiFlowEngine.DecisionType.ACTION_REQUIRED && d.message.contains("超出"), "得到 " + d.type + " / " + d.message);
     }
@@ -170,25 +175,41 @@ public final class SelfTest {
     private static void testBuyerStopBeforeSubmit() {
         DamaiFlowEngine engine = new DamaiFlowEngine(appConfig(2, false, 1), 0);
         engine.evaluate(detailNodes("立即购买"), 1000);
+        engine.onTapResult(true);
         engine.evaluate(skuNodes(true, "2", true), 1600);
+        engine.onTapResult(true);
         DamaiFlowEngine.Decision click1 = engine.evaluate(buyerNodes(false, false, true), 2400);
+        engine.onTapResult(true);
         DamaiFlowEngine.Decision click2 = engine.evaluate(buyerNodes(true, false, true), 2700);
+        engine.onTapResult(true);
         check("能依次选择两位观演人", click1.type == DamaiFlowEngine.DecisionType.CLICK && click2.type == DamaiFlowEngine.DecisionType.CLICK, "得到 " + click1.type + " / " + click2.type);
         DamaiFlowEngine.Decision stop = engine.evaluate(buyerNodes(true, true, true), 3100);
-        check("关闭自动提交时，会在提交前停下", stop.type == DamaiFlowEngine.DecisionType.ACTION_REQUIRED && stop.message.contains("停止在提交前"), "得到 " + stop.type + " / " + stop.message);
+        check("关闭自动提交时，会在提交前停下", stop.type == DamaiFlowEngine.DecisionType.ACTION_REQUIRED && stop.ready, "得到 " + stop.type + " / " + stop.message);
     }
 
     private static void testBuyerAutoSubmitOnce() {
-        DamaiFlowEngine engine = new DamaiFlowEngine(appConfig(1, true, 0), 0);
-        engine.evaluate(detailNodes("立即购买"), 1000);
-        engine.evaluate(skuNodes(true, "1", true), 1600);
-        DamaiFlowEngine.Decision click = engine.evaluate(buyerNodes(false, false, true), 2400);
-        DamaiFlowEngine.Decision submitClick = engine.evaluate(buyerNodes(true, false, true), 2800);
-        DamaiFlowEngine.Decision done = engine.evaluate(buyerNodes(true, false, true), 2950);
-        check("开启自动提交时，只点击一次提交", click.type == DamaiFlowEngine.DecisionType.CLICK
-                        && submitClick.type == DamaiFlowEngine.DecisionType.CLICK && submitClick.message.contains("正在提交订单")
-                        && done.type == DamaiFlowEngine.DecisionType.SUCCEEDED,
-                "得到 " + submitClick.type + " / " + done.type + " / " + done.message);
+        DamaiFlowEngine.Config config = appConfig(1, true, 0);
+        config.event = "示例";
+        config.dateText = "周六";
+        config.priceText = "380元";
+        config.budgetYuan = 380;
+        List<UiNode> order = new ArrayList<>();
+        String[] fields = {"order_activity_title","event","session","summary","order_total","text_name","checkbox","submit"};
+        String[] values = {"确认购买","示例","周六","380元 × 1","合计 380元","张三","","立即提交"};
+        for (int i = 0; i < fields.length; i++) {
+            int y = (i == 6 ? 5 : i)*100;
+            order.add(node(fields[i], values[i], "android.widget.TextView", i >= 6, i == 6, 20,y,500,y+60));
+        }
+        DamaiFlowEngine engine = new DamaiFlowEngine(config, 0);
+        DamaiFlowEngine.Decision submit = engine.evaluate(order, 100);
+        engine.onTapResult(submit.sequence, true);
+        DamaiFlowEngine.Decision wait = engine.evaluate(order, 200);
+        order.clear();
+        order.add(node("pay", "收银台","android.widget.TextView",false,false,10,10,200,100));
+        DamaiFlowEngine.Decision done = engine.evaluate(order, 500);
+        check("开启自动提交时，只点击一次并等待新页面确认", submit.step == DamaiFlowEngine.Step.SUBMIT
+                        && wait.type == DamaiFlowEngine.DecisionType.WAIT && done.type == DamaiFlowEngine.DecisionType.SUCCEEDED,
+                "得到 " + submit.type + " / " + done.type);
     }
 
     private static void testRiskHandoff() {
@@ -196,7 +217,7 @@ public final class SelfTest {
         List<UiNode> nodes = detailNodes("立即购买");
         nodes.add(node("dialog_text", "请完成安全验证", "android.widget.TextView", false, false, 100, 800, 980, 900));
         DamaiFlowEngine.Decision d = engine.evaluate(nodes, 1000);
-        check("遇到安全验证时会停下", d.type == DamaiFlowEngine.DecisionType.ACTION_REQUIRED && d.message.contains("人工"), "得到 " + d.type + " / " + d.message);
+        check("遇到安全验证时会停下", d.type == DamaiFlowEngine.DecisionType.ACTION_REQUIRED && d.message.contains("本人"), "得到 " + d.type + " / " + d.message);
     }
 
     private static void testValidator() {

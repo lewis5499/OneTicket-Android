@@ -77,7 +77,7 @@ public final class PreferenceClassifier {
                 all.add(new Result(group.getKey(), line, score, 0, line));
             }
         }
-        all.sort((a, b) -> Double.compare(b.score, a.score));
+        java.util.Collections.sort(all, (a, b) -> Double.compare(b.score, a.score));
         Result best = all.get(0);
         double alt = 0;
         for (Result r : all) {

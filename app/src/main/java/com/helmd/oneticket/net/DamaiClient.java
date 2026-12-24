@@ -77,7 +77,7 @@ public final class DamaiClient {
             ret = response.optString("ret", "");
         }
         if (!ret.startsWith("SUCCESS::")) {
-            String lower = ret.toLowerCase();
+            String lower = ret.toLowerCase(java.util.Locale.ROOT);
             String message = ret.isEmpty() ? "大麦返回的数据格式无效" : ret;
             if (ret.contains("TOKEN") || ret.contains("SESSION") || ret.contains("令牌") || ret.contains("登录")) {
                 throw new TicketException(TicketException.Kind.AUTH, "大麦登录状态失效，请重新获取 Cookie：" + message);

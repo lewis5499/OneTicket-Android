@@ -10,21 +10,38 @@ android {
         applicationId "com.helmd.oneticket"
         minSdk 23
         targetSdk 35
-        versionCode 4
-        versionName "1.3.0"
+        versionCode 5
+        versionName "1.4.0"
+        manifestPlaceholders = [appLabel: "@string/app_name", accessLabel: "@string/accessibility_service_label"]
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // Build an unsigned release unless a separate signing key is explicitly configured.
+    def releaseStore = System.getenv("ONETICKET_KEYSTORE")
+    signingConfigs {
+        if (releaseStore) {
+            production {
+                storeFile file(releaseStore)
+                storePassword System.getenv("ONETICKET_STORE_PASSWORD")
+                keyAlias System.getenv("ONETICKET_KEY_ALIAS")
+                keyPassword System.getenv("ONETICKET_KEY_PASSWORD")
+            }
+        }
+    }
     buildTypes {
         release {
-            // Sideload-friendly local build. Replace with a private release keystore before store distribution.
-            signingConfig signingConfigs.debug
+            if (releaseStore) signingConfig signingConfigs.production
             minifyEnabled false
             shrinkResources false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
         debug {
-            applicationIdSuffix ".debug"
+            applicationIdSuffix project.hasProperty("isolatedReview") ? ".review" : ".debug"
+            if (project.hasProperty("isolatedReview")) {
+                manifestPlaceholders = [appLabel: "@string/review_app_label", accessLabel: "@string/review_access_label"]
+                resValue "string", "review_app_label", "OneTicket 1.4 体验版"
+                resValue "string", "review_access_label", "OneTicket 1.4 体验版选票"
+            }
             versionNameSuffix "-debug"
         }
     }
@@ -32,6 +49,11 @@ android {
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
+    }
+
+    if (project.hasProperty("fixtureTests")) {
+        if (!project.hasProperty("isolatedReview")) throw new GradleException("Use -PisolatedReview for fixture tests")
+        sourceSets.androidTest.java.srcDir("src/fixtureTest/java")
     }
 
     buildFeatures {
@@ -50,8 +72,6 @@ android {
 dependencies {
     implementation 'androidx.appcompat:appcompat:1.7.1'
     implementation 'com.google.android.material:material:1.12.0'
-    implementation 'dev.rikka.shizuku:api:13.1.5'
-    implementation 'dev.rikka.shizuku:provider:13.1.5'
     implementation 'androidx.core:core:1.13.0'
 
     testImplementation 'junit:junit:4.13.2'

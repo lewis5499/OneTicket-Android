@@ -7,7 +7,6 @@ import android.os.Looper;
 import com.helmd.oneticket.automation.AppAutomationCoordinator;
 import com.helmd.oneticket.automation.DamaiAccessibilityService;
 import com.helmd.oneticket.core.ClockSync;
-import com.helmd.oneticket.core.HttpClient;
 import com.helmd.oneticket.core.Outcome;
 import com.helmd.oneticket.core.SubmissionGuard;
 import com.helmd.oneticket.core.TaskConfig;
@@ -20,16 +19,14 @@ import com.helmd.oneticket.net.DamaiClient;
 import java.io.File;
 import java.text.SimpleDateFormat;
 import java.util.Date;
-import java.util.LinkedHashMap;
 import java.util.Locale;
-import java.util.Map;
 import java.util.TimeZone;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Orchestrates validation, clock sync, high-priority scheduled start, pre-strike re-sync,
- * network/app pre-warm and engine dispatch. T-30s: fast re-sync; T-5s: pre-warm; T0: fire.
+ * Orchestrates validation, clock sync, scheduled start, pre-strike re-sync,
+ * app pre-warm and engine dispatch. T-30s: fast re-sync; T-5s: pre-warm; T0: fire.
  */
 public final class TaskRunner {
     public static final long PREWARM_LEAD_MS = 5000L;
@@ -48,27 +45,15 @@ public final class TaskRunner {
                 return;
             }
 
-            // Time calibration. Normally full 3-sample sync; near T0 use a bounded fast sync so the
-            // calibration itself can never eat the pre-warm/fire window.
-            long remaining = cfg.startAt > 0 ? cfg.startAt - ClockSync.nowMs() : Long.MAX_VALUE;
-            if (cfg.startAt <= 0 || remaining > 10_000L) {
+            long remaining = cfg.startAt - ClockSync.nowMs();
+            if (cfg.startAt > 0 && remaining > 8000L && remaining <= RESYNC_LEAD_MS) {
                 control.progress(Outcome.WAITING, "正在校准时间", 0, null);
                 try {
-                    ClockSync.Sample sample = ClockSync.sync();
-                    control.log("INFO", "时间校准完成：偏差 " + sample.offsetMs + " 毫秒，网络延迟 " + sample.rttMs + " 毫秒（" + sample.source + "）");
-                } catch (TicketException e) {
-                    control.log("WARN", "时间校准失败，继续使用上次的偏差 " + ClockSync.offsetMs() + " 毫秒");
-                }
-            } else if (remaining > 2200L) {
-                control.progress(Outcome.WAITING, "即将开售，快速校准时间", 0, null);
-                try {
                     ClockSync.Sample sample = ClockSync.syncFast();
-                    control.log("INFO", "快速校准完成：偏差 " + sample.offsetMs + " 毫秒，网络延迟 " + sample.rttMs + " 毫秒");
+                    control.log("INFO", "校时偏差 " + sample.offsetMs + " ms，估计误差 " + sample.uncertaintyMs + " ms");
                 } catch (TicketException e) {
-                    control.log("WARN", "快速校准失败，继续使用上次的偏差 " + ClockSync.offsetMs() + " 毫秒");
+                    control.log("WARN", "快速校时未完成，保留原修正值");
                 }
-            } else {
-                control.log("WARN", "距离开始不到 2 秒，跳过校时直接开抢");
             }
             if (control.isCancelled()) throw new InterruptedException("cancelled");
 
@@ -104,29 +89,14 @@ public final class TaskRunner {
 
             Outcome outcome;
             if ("damai_app".equals(cfg.platform)) {
-                AppAutomationCoordinator.Session session = AppAutomationCoordinator.get().begin(cfg, control);
-                final boolean alreadyPrewarmed = appPrewarmed;
-                if (alreadyPrewarmed) {
-                    control.log("INFO", "继续使用刚才切到前台的大麦页面");
-                } else if (DamaiAccessibilityService.isRecentlyActive(10 * 60_000L)) {
-                    // Real Damai's launcher target is a splash activity that routes to the home feed and
-                    // finishes the detail page. If Damai was just in use, keep its task intact and let the
-                    // user switch back manually; the engine keeps watching for it.
-                    control.log("INFO", "大麦刚才已打开，为避免重置页面，这次不会自动切换；请手动切回大麦详情页，工具会自动继续");
-                } else {
-                    new Handler(Looper.getMainLooper()).post(() -> {
-                        if (AppAutomationCoordinator.get().isServiceConnected()) {
-                            if (!AppAutomationCoordinator.launchDamai(context)) {
-                                control.log("WARN", "没有找到大麦 App，请安装后打开演出详情页");
-                            }
-                        }
-                    });
+                if (!appPrewarmed && !DamaiAccessibilityService.isRecentlyActive(600_000L)) {
+                    control.log("INFO", "请将已打开的目标演出页切回前台，等待页面识别");
                 }
-                outcome = AppAutomationCoordinator.get().await(session, control);
+                outcome = AppAutomationCoordinator.get().run(cfg, control, new SubmissionGuard(guardDir));
                 if (!control.isFinished()) control.finish(outcome);
             } else if ("bilibili".equals(cfg.platform) && "purchase".equals(cfg.mode)) {
                 BilibiliClient client = new BilibiliClient(credential);
-                SubmissionGuard guard = new SubmissionGuard(new File(guardDir, "bilibili"));
+                SubmissionGuard guard = new SubmissionGuard(guardDir);
                 outcome = BilibiliBuyEngine.run(control, cfg, client, guard);
                 if (!control.isFinished()) control.finish(outcome);
             } else {
@@ -186,13 +156,12 @@ public final class TaskRunner {
 
     private static String prewarmPlan(TaskConfig cfg) {
         if ("damai_app".equals(cfg.platform)) return "尽量保留大麦当前页面；需要时请手动切回详情页";
-        if ("bilibili".equals(cfg.platform)) return "提前连接哔哩哔哩购票接口";
-        if ("dm".equals(cfg.platform)) return "提前连接大麦网页版";
         return "无需预热网络";
     }
 
     private static boolean performPrewarm(Context context, TaskConfig cfg, String credential, TaskControl control) {
         long remaining = cfg.startAt - ClockSync.nowMs();
+        if (remaining < 1100L) return false;
         if ("damai_app".equals(cfg.platform)) {
             if (DamaiAccessibilityService.isRecentlyActive(10 * 60_000L)) {
                 control.log("INFO", "大麦刚才已打开，为避免重置页面，这次不会自动切换；开售前请保持大麦详情页在前台");
@@ -201,7 +170,8 @@ public final class TaskRunner {
             final boolean[] ok = {false};
             final CountDownLatch latch = new CountDownLatch(1);
             new Handler(Looper.getMainLooper()).post(() -> {
-                ok[0] = AppAutomationCoordinator.launchDamai(context);
+                ok[0] = !control.isCancelled() && !control.isFinished() && ClockSync.nowMs() < cfg.startAt
+                        && AppAutomationCoordinator.launchDamai(context);
                 latch.countDown();
             });
             try { latch.await(700L, TimeUnit.MILLISECONDS); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
@@ -211,35 +181,6 @@ public final class TaskRunner {
                 control.log("WARN", "没能自动切到大麦，请在开售前手动把演出详情页切到前台");
             }
             return ok[0];
-        }
-        if ("bilibili".equals(cfg.platform) && "purchase".equals(cfg.mode)) {
-            if (remaining < 1200L) {
-                control.log("INFO", "距离开始不到 2 秒，跳过网络预热直接开抢");
-                return false;
-            }
-            try {
-                Map<String, String> h = new LinkedHashMap<>();
-                h.put("Cookie", credential == null ? "" : credential.trim());
-                h.put("Origin", BilibiliClient.SHOW);
-                h.put("Referer", BilibiliClient.SHOW + "/");
-                String id = cfg.projectId;
-                String url = BilibiliClient.SHOW + "/api/ticket/project/getV2?version=134&id=" + HttpClient.enc(id) + "&project_id=" + HttpClient.enc(id);
-                boolean ok = HttpClient.warm(url, h);
-                control.log(ok ? "INFO" : "WARN", ok ? "已提前连上哔哩哔哩购票接口" : "提前连接没有成功，到点后会正常连接");
-                return ok;
-            } catch (Exception e) {
-                control.log("WARN", "提前连接出错，到点后会正常连接");
-                return false;
-            }
-        }
-        if ("dm".equals(cfg.platform)) {
-            try {
-                boolean ok = HttpClient.warm(DamaiClient.ORIGIN + "/", null);
-                control.log(ok ? "INFO" : "WARN", ok ? "已提前连上大麦网页版" : "提前连接没有成功，到点后会正常连接");
-                return ok;
-            } catch (Exception e) {
-                return false;
-            }
         }
         return false;
     }

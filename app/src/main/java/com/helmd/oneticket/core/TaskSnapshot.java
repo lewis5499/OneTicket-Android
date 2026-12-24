@@ -51,6 +51,7 @@ public final class TaskSnapshot {
             case SUBMITTED: return "已提交，请核对";
             case FOUND: return "发现余票";
             case COMPLETED: return "监控结束";
+            case Outcome.READY: return "已就绪，请本人提交";
             case ACTION_REQUIRED: return "需要你处理";
             case FAILED: return "任务失败";
             case STOPPED: return "已停止";
